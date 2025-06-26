@@ -42,6 +42,7 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
   const [selectedOpponent, setSelectedOpponent] = useState<OnlineUser | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
   const [loadingTopics, setLoadingTopics] = useState(true);
   const { toast } = useToast();
 
@@ -65,32 +66,103 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
     }
   };
 
+  // Fetch online users (real)
+  const fetchOnlineUsers = async () => {
+    const { data, error } = await supabase
+      .from('online_status')
+      .select('user_id, status, profiles (full_name)')
+      .eq('status', 'available');
+
+    if (error) return console.error('Error fetching online users:', error);
+
+    const users = (data || []).map((entry) => ({
+      id: entry.user_id,
+      name: entry.profiles?.full_name || 'Unknown User',
+      status: 'available',
+      level: 'Beginner',
+      tokens: 0,
+      country: 'India',
+    }));
+    setOnlineUsers(users);
+  };
+
+  // Matchmaking logic
+  const handleStartMatchmaking = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    // 1. Insert yourself into matchmaking_queue
+    await supabase.from('matchmaking_queue').upsert({
+      user_id: user.id,
+      difficulty,
+      theme,
+      status: 'searching',
+    });
+
+    // 2. Check for another searching user
+    const { data: opponents } = await supabase
+      .from('matchmaking_queue')
+      .select('user_id')
+      .eq('difficulty', difficulty)
+      .eq('theme', theme)
+      .eq('status', 'searching')
+      .neq('user_id', user.id)
+      .limit(1);
+
+    if (opponents && opponents.length > 0) {
+      const matchedUserId = opponents[0].user_id;
+
+      // 3. Mark both as matched
+      await supabase
+        .from('matchmaking_queue')
+        .update({ status: 'matched' })
+        .in('user_id', [user.id, matchedUserId]);
+
+      // 4. Fetch opponent profile
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', matchedUserId)
+        .single();
+
+      if (profile) {
+        const opponent: OnlineUser = {
+          id: matchedUserId,
+          name: profile.full_name,
+          level: 'Intermediate',
+          tokens: 0,
+          country: 'India',
+          status: 'available',
+        };
+
+        setSelectedOpponent(opponent);
+        toast({ title: 'Match Found!', description: `You're paired with ${profile.full_name}` });
+      }
+    } else {
+      toast({ title: 'Searching...', description: 'Waiting for an opponent to join...' });
+    }
+  };
+
   useEffect(() => {
     fetchTopics();
+    fetchOnlineUsers();
+
+    const subscription = supabase
+      .channel('online_status_changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'online_status',
+      }, fetchOnlineUsers)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(subscription);
+    };
   }, [difficulty, theme]);
 
-  const mockUsers: OnlineUser[] = [
-    {
-      id: 'user-1',
-      name: 'Alice Johnson',
-      level: 'Intermediate',
-      tokens: 120,
-      country: 'USA',
-      status: 'available',
-    },
-    {
-      id: 'user-2',
-      name: 'Bob Williams',
-      level: 'Beginner',
-      tokens: 85,
-      country: 'Canada',
-      status: 'available',
-    },
-  ];
+  const availableUsers = onlineUsers;
 
-  const availableUsers = mockUsers.filter(user => user.status === 'available');
-
-  // Suggest a topic form
   const suggestForm = useForm({
     defaultValues: {
       title: '',
@@ -253,23 +325,8 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
         </CardContent>
       </Card>
 
-      {/* Token Guarantee */}
-      <Card className="border-yellow-200 bg-yellow-50">
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Trophy className="h-6 w-6 text-yellow-600" />
-            <span>Token Guarantee</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-gray-700">
-            Earn tokens based on your debate performance.
-          </p>
-        </CardContent>
-      </Card>
-
       {/* Start Debate */}
-      <div className="flex justify-center">
+      <div className="flex flex-col items-center gap-4">
         <Button
           className="bg-green-500 hover:bg-green-600"
           size="lg"
@@ -277,6 +334,9 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
           onClick={() => selectedTopic && selectedOpponent && onStartDebate(selectedTopic, selectedOpponent)}
         >
           Start Debate
+        </Button>
+        <Button variant="secondary" onClick={handleStartMatchmaking}>
+          Auto Matchmake
         </Button>
       </div>
     </div>
