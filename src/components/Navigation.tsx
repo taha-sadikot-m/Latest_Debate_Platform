@@ -35,7 +35,7 @@ const Navigation = ({
         {/* Logo */}
         <div className="flex items-center space-x-3">
           <img 
-            src="/lovable-uploads/9ef86de8-ebd1-472c-a7cc-0de180e84d4d.png" 
+            src="/lovable-uploads/80a86b55-ac06-4e1e-905b-e5574803f537.png" 
             alt="MyDebate.ai Logo" 
             className="h-10 w-10"
           />
