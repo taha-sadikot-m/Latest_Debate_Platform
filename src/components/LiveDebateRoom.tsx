@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,21 @@ interface OnlineUser {
   tokens: number;
   country: string;
   status: 'available' | 'in-debate' | 'away';
+}
+
+interface DatabaseTopic {
+  id: string;
+  title: string;
+  description: string | null;
+  difficulty: string;
+  theme: string | null;
+  time_estimate: string | null;
+  status: string;
+  created_at: string;
+  created_by: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  updated_at: string;
 }
 
 interface Topic {
@@ -58,7 +74,23 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setTopics(data || []);
+      
+      // Transform database topics to match our Topic interface
+      const transformedTopics: Topic[] = (data || []).map((dbTopic: DatabaseTopic) => ({
+        id: dbTopic.id,
+        title: dbTopic.title,
+        description: dbTopic.description || '',
+        difficulty: ['Easy', 'Medium', 'Hard'].includes(dbTopic.difficulty) 
+          ? dbTopic.difficulty as 'Easy' | 'Medium' | 'Hard' 
+          : 'Medium',
+        theme: dbTopic.theme || theme,
+        time_estimate: dbTopic.time_estimate || '15 min',
+        status: ['approved', 'pending', 'rejected'].includes(dbTopic.status)
+          ? dbTopic.status as 'approved' | 'pending' | 'rejected'
+          : 'pending'
+      }));
+      
+      setTopics(transformedTopics);
     } catch (err) {
       console.error('Error fetching topics:', err);
     } finally {
@@ -75,11 +107,11 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
 
     if (error) return console.error('Error fetching online users:', error);
 
-    const users = (data || []).map((entry) => ({
+    const users: OnlineUser[] = (data || []).map((entry) => ({
       id: entry.user_id,
       name: entry.profiles?.full_name || 'Unknown User',
-      status: 'available',
-      level: 'Beginner',
+      status: 'available' as const,
+      level: 'Beginner' as const, // Default to Beginner for now
       tokens: 0,
       country: 'India',
     }));

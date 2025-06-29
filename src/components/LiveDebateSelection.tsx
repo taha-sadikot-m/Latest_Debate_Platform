@@ -7,7 +7,6 @@ import { Users, Globe, Shield, ArrowLeft, Target, Trophy } from 'lucide-react';
 import LanguageSelection from './LanguageSelection';
 import DifficultySelection from './DifficultySelection';
 import LiveDebateRoom from './LiveDebateRoom';
-import { Topic } from '@/data/topics';
 
 interface OnlineUser {
   id: string;
@@ -17,6 +16,16 @@ interface OnlineUser {
   tokens: number;
   country: string;
   status: 'available' | 'in-debate' | 'away';
+}
+
+interface Topic {
+  id: string;
+  title: string;
+  description: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  theme: string;
+  time_estimate: string;
+  status: 'approved' | 'pending' | 'rejected';
 }
 
 interface LiveDebateSelectionProps {

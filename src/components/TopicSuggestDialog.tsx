@@ -65,8 +65,9 @@ const TopicSuggestDialog = () => {
         .insert({
           theme: values.theme,
           topic_name: values.topicName.trim(),
-          user_id: user?.id || null,
-          status: 'pending'
+          student_id: user?.id || null,
+          status: 'pending',
+          category: values.theme || 'General' // Use theme as category fallback
         });
 
       if (error) throw error;

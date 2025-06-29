@@ -1,4 +1,3 @@
-// ✅ REPLACEMENT TopicManagement.tsx
 
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -14,6 +13,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useForm } from 'react-hook-form';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+
+interface DatabaseTopic {
+  id: string;
+  title: string;
+  theme: string | null;
+  description: string | null;
+  status: string;
+  created_at: string;
+  created_by: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  updated_at: string;
+  difficulty: string | null;
+  time_estimate: string | null;
+}
 
 interface Topic {
   id: string;
@@ -57,7 +71,18 @@ const TopicManagement = () => {
     if (error) {
       toast({ title: "Error", description: "Failed to load suggested topics", variant: "destructive" });
     } else {
-      setPendingTopics(data || []);
+      // Transform database topics to match our Topic interface
+      const transformedTopics: Topic[] = (data || []).map((dbTopic: DatabaseTopic) => ({
+        id: dbTopic.id,
+        title: dbTopic.title,
+        theme: dbTopic.theme || 'General',
+        description: dbTopic.description,
+        status: ['pending', 'approved', 'rejected'].includes(dbTopic.status)
+          ? dbTopic.status as 'pending' | 'approved' | 'rejected'
+          : 'pending',
+        created_at: dbTopic.created_at
+      }));
+      setPendingTopics(transformedTopics);
     }
     setLoading(false);
   };

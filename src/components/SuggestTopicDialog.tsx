@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -69,20 +70,15 @@ const SuggestTopicDialog = ({ onTopicSuggested }: SuggestTopicDialogProps) => {
         return;
       }
 
-      const insertPayload: any = {
-        student_id: user.id,
-        topic_name: values.topicName,
-        category: values.category,
-        description: values.description || null,
-      };
-
-      if (values.theme) {
-        insertPayload.theme = values.theme;
-      }
-
       const { error } = await supabase
         .from('suggested_topics')
-        .insert(insertPayload);
+        .insert({
+          student_id: user.id,
+          topic_name: values.topicName,
+          category: values.category,
+          description: values.description || null,
+          theme: values.theme || null,
+        });
 
       if (error) throw error;
 
