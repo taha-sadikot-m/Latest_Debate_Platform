@@ -41,42 +41,45 @@ export type Database = {
       }
       debate_topics: {
         Row: {
-          category: string
           created_at: string
+          created_by: string
           description: string | null
+          difficulty: string | null
           id: string
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
-          student_id: string
           theme: string | null
-          topic_name: string
+          time_estimate: string | null
+          title: string
           updated_at: string
         }
         Insert: {
-          category: string
           created_at?: string
+          created_by: string
           description?: string | null
+          difficulty?: string | null
           id?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
-          student_id: string
           theme?: string | null
-          topic_name: string
+          time_estimate?: string | null
+          title: string
           updated_at?: string
         }
         Update: {
-          category?: string
           created_at?: string
+          created_by?: string
           description?: string | null
+          difficulty?: string | null
           id?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
-          student_id?: string
           theme?: string | null
-          topic_name?: string
+          time_estimate?: string | null
+          title?: string
           updated_at?: string
         }
         Relationships: []
@@ -128,29 +131,102 @@ export type Database = {
           },
         ]
       }
+      matchmaking_queue: {
+        Row: {
+          created_at: string | null
+          difficulty: string | null
+          id: string
+          status: string | null
+          theme: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          difficulty?: string | null
+          id?: string
+          status?: string | null
+          theme?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string | null
+          difficulty?: string | null
+          id?: string
+          status?: string | null
+          theme?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matchmaking_queue_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      online_status: {
+        Row: {
+          id: string
+          status: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          id?: string
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          id?: string
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "online_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
+          country: string | null
           created_at: string
           email: string | null
           full_name: string | null
           id: string
+          level: string | null
+          tokens: number | null
           updated_at: string
         }
         Insert: {
           avatar_url?: string | null
+          country?: string | null
           created_at?: string
           email?: string | null
           full_name?: string | null
           id: string
+          level?: string | null
+          tokens?: number | null
           updated_at?: string
         }
         Update: {
           avatar_url?: string | null
+          country?: string | null
           created_at?: string
           email?: string | null
           full_name?: string | null
           id?: string
+          level?: string | null
+          tokens?: number | null
           updated_at?: string
         }
         Relationships: []
