@@ -10,7 +10,7 @@ const STT = () => {
         
         <div className="bg-white rounded-lg shadow-lg overflow-hidden">
           <iframe
-            src="http://stt.mydebate.ai/"
+            src="https://stt.mydebate.ai/"
             className="w-full h-[800px] border-0"
             title="MyDebate.ai Speech-to-Text Service"
           />
