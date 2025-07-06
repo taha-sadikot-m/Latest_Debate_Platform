@@ -33,36 +33,63 @@ serve(async (req) => {
     let transcriptionResult
     
     try {
-      // PLACEHOLDER: Add your STT API call here
-      // Example structure:
-      /*
-      const sttResponse = await fetch('YOUR_STT_API_ENDPOINT', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${Deno.env.get('YOUR_STT_API_KEY')}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          audio: audioData,
-          language: language,
-          // Add other parameters as needed by your STT service
-        })
-      })
-      
-      if (!sttResponse.ok) {
-        throw new Error(`STT API error: ${sttResponse.status}`)
-      }
-      
-      const sttData = await sttResponse.json()
-      transcriptionResult = {
-        text: sttData.transcription, // Adjust based on your API response
-        confidence: sttData.confidence || 0.9,
-        language: sttData.detected_language || language
-      }
-      */
-      
-      // TEMPORARY: Mock response for testing
-      // Remove this when you implement your actual STT API
+      import requests
+
+# Transcribe audio (POST /v2/transcript)
+response = requests.post(
+  "https://api.assemblyai.com/v2/transcript",
+  headers={
+    "Authorization": "73f4527b3ad342619446037a258ce7c9"
+  },
+  json={
+    "audio_url": "https://assembly.ai/wildfires.mp3",
+    "audio_end_at": 280,
+    "audio_start_from": 10,
+    "auto_chapters": true,
+    "auto_highlights": true,
+    "boost_param": "high",
+    "content_safety": true,
+    "custom_spelling": [],
+    "disfluencies": false,
+    "entity_detection": true,
+    "filter_profanity": true,
+    "format_text": true,
+    "iab_categories": true,
+    "language_code": "en_us",
+    "language_confidence_threshold": 0.7,
+    "language_detection": true,
+    "multichannel": true,
+    "punctuate": true,
+    "redact_pii": true,
+    "redact_pii_audio": true,
+    "redact_pii_audio_quality": "mp3",
+    "redact_pii_policies": [
+      "us_social_security_number",
+      "credit_card_number"
+    ],
+    "redact_pii_sub": "hash",
+    "sentiment_analysis": true,
+    "speaker_labels": true,
+    "speakers_expected": 2,
+    "speech_threshold": 0.5,
+    "summarization": true,
+    "summary_model": "informative",
+    "summary_type": "bullets",
+    "topics": [],
+    "webhook_auth_header_name": "webhook-secret",
+    "webhook_auth_header_value": "webhook-secret-value",
+    "webhook_url": "https://your-webhook-url/path",
+    "custom_topics": true,
+    "dual_channel": false,
+    "word_boost": [
+      "aws",
+      "azure",
+      "google cloud"
+    ]
+  },
+)
+
+print(response.json())
       transcriptionResult = {
         text: "This is a placeholder transcription. Replace with your STT API integration.",
         confidence: 0.95,
