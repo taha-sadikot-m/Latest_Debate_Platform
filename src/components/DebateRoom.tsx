@@ -6,14 +6,13 @@ import AIVoiceResponse from './debate/AIVoiceResponse';
 import RealtimeFeedback from './debate/RealtimeFeedback';
 import DebateTips from './debate/DebateTips';
 import AudioControls from './debate/AudioControls';
-import DebateScoring from './debate/DebateScoring';
-import FreudianAnalysis from './debate/FreudianAnalysis';
 import POIHandler from './debate/POIHandler';
 import DebatePhaseIndicator from './debate/DebatePhaseIndicator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Hand, MessageSquare, Square, Trophy, Award, Target } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
+import { Hand, MessageSquare, Square, Trophy, Award, Target, Brain, TrendingUp } from 'lucide-react';
 import { useDebateAI } from '@/hooks/useDebateAI';
 
 interface DebateRoomProps {
@@ -57,12 +56,23 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
     overall: 85
   });
   const [assignedSide] = useState<'FOR' | 'AGAINST'>(Math.random() > 0.5 ? 'FOR' : 'AGAINST');
-  const [showScoring, setShowScoring] = useState(false);
-  const [showFreudAnalysis, setShowFreudAnalysis] = useState(false);
   const [currentPOI, setCurrentPOI] = useState<string>('');
   const [showPOI, setShowPOI] = useState(false);
-  const [latestScores, setLatestScores] = useState(null);
-  const [latestFreudAnalysis, setLatestFreudAnalysis] = useState(null);
+  const [latestScores, setLatestScores] = useState({
+    confidence: 8,
+    clarity: 7,
+    logic: 9,
+    relevance: 8,
+    emotionalImpact: 7,
+    feedback: "Strong logical reasoning with good confidence. Consider improving emotional connection with audience."
+  });
+  const [latestFreudAnalysis, setLatestFreudAnalysis] = useState({
+    id: 7,
+    ego: 9,
+    superego: 6,
+    breakdown: "Strong rational thinking dominates your approach. Well-structured arguments with logical flow.",
+    tip: "Try incorporating more emotional appeal and ethical considerations to balance your argument style."
+  });
 
   const debateAI = useDebateAI({
     topic,
@@ -168,15 +178,15 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
         const poi = debateAI.generatePOI();
         setCurrentPOI(poi);
         setShowPOI(true);
-      }, Math.random() * 15000 + 45000); // 45-60 seconds into speech (towards the end)
+      }, Math.random() * 15000 + 45000);
     }
 
-    // Simulate speech recognition
+    // Simulate speech recognition without live transcription
     setTimeout(() => {
       const speechTexts: Record<string, string> = {
         'en': "I believe that renewable energy is crucial for our future because it addresses climate change while creating sustainable economic opportunities. The transition to clean energy will create millions of jobs while reducing our carbon footprint...",
         'hi': "मेरा मानना है कि नवीकरणीय ऊर्जा हमारे भविष्य के लिए महत्वपूर्ण है क्योंकि यह जलवायु परिवर्तन को संबोधित करती है और साथ ही टिकाऊ आर्थिक अवसर भी बनाती है। स्वच्छ ऊर्जा की ओर संक्रमण लाखों नौकरियां पैदा करेगा...",
-        'ta': "நான் நம்புகிறேன் நவீकரிக்கத்தக்க ஆற்றல் எங்கள் எதிர்காலத்திற்கு முக்கியமானது ஏனென்றால் அது காலநிலை மாற்றத்தை நிவர்த்தி செய்கிறது மற்றும் நிலையான பொருளாதார வாய்ப்புகளை உருவாக்குகிறது. சுத்தமான ஆற்றலுக்கான மாற்றம் மில்லியன் கணக்கான வேலைகளை உருவாக்கும்..."
+        'ta': "நான் நம்புகிறேன் நவீகரிக்கத்தக்க ஆற்றல் எங்கள் எதிர்காலத்திற்கு முக்கியமானது ஏனென்றால் அது காலநிலை மாற்றத்தை நிவர்த்தி செய்கிறது மற்றும் நிலையான பொருளாதார வாய்ப்புகளை உருவாக்குகிறது. சுத்தமான ஆற்றலுக்கான மாற்றம் மில்லியன் கணக்கான வேலைகளை உருவாக்கும்..."
       };
       
       setSpeechText(speechTexts[language] || speechTexts['en']);
@@ -192,15 +202,6 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
   const handleStopRecording = async () => {
     setIsRecording(false);
     setIsTimerRunning(false);
-    
-    // Generate scores and analysis
-    const scores = await debateAI.scoreUserSpeech(speechText);
-    const freudAnalysis = await debateAI.analyzeFreudian(speechText);
-    
-    setLatestScores(scores);
-    setLatestFreudAnalysis(freudAnalysis);
-    setShowScoring(true);
-    setShowFreudAnalysis(true);
     
     // Generate AI response
     setTimeout(async () => {
@@ -242,8 +243,6 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       setCurrentSpeaker('student');
       setSpeechText('');
       setAiResponse('');
-      setShowScoring(false);
-      setShowFreudAnalysis(false);
       setTimeRemaining(60);
     }
   };
@@ -377,14 +376,12 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
         onExit={onExit} 
       />
 
-      {/* Debate Phase and Assignment */}
       <DebatePhaseIndicator 
         currentRound={debateAI.currentRound}
         phase={debateAI.debatePhase}
         assignedSide={assignedSide}
       />
 
-      {/* Language Indicator */}
       <Card className="card-shadow">
         <CardContent className="p-4">
           <div className="flex items-center justify-between">
@@ -401,16 +398,15 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
         </CardContent>
       </Card>
 
-      {/* POI Handler */}
       <POIHandler
         poiText={currentPOI}
         isActive={showPOI}
-        onAccept={handlePOIAccept}
-        onDecline={handlePOIDecline}
-        onTimeout={handlePOITimeout}
+        onAccept={() => setShowPOI(false)}
+        onDecline={() => setShowPOI(false)}
+        onTimeout={() => setShowPOI(false)}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <DebateTimer
             timeRemaining={timeRemaining}
@@ -427,15 +423,6 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
             onStartRecording={handleStartRecording}
             onStopRecording={handleStopRecording}
           />
-
-          {/* Scoring and Analysis */}
-          {latestScores && (
-            <DebateScoring scores={latestScores} isVisible={showScoring} />
-          )}
-
-          {latestFreudAnalysis && (
-            <FreudianAnalysis analysis={latestFreudAnalysis} isVisible={showFreudAnalysis} />
-          )}
 
           {isRecording && (
             <Card className="card-shadow border-orange-200">
@@ -458,18 +445,132 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
           <AIVoiceResponse
             aiResponse={aiResponse}
             language={language}
-            onNextRound={handleNextRound}
+            onNextRound={() => {
+              debateAI.advanceDebatePhase();
+              const newRoundsCompleted = roundsCompleted + 1;
+              setRoundsCompleted(newRoundsCompleted);
+              
+              if (newRoundsCompleted >= 3) {
+                // Generate winner declaration logic here
+              } else {
+                setCurrentSpeaker('student');
+                setSpeechText('');
+                setAiResponse('');
+                setTimeRemaining(60);
+              }
+            }}
           />
         </div>
 
-        <div className="space-y-6">
-          {/* Real-time feedback during recording */}
+        {/* Bento-style Analysis Panel */}
+        <div className="lg:col-span-2 space-y-6">
           <RealtimeFeedback feedback={{
             fluency: 85,
             clarity: 90,
             relevance: 88,
             confidence: 82
           }} />
+
+          {/* Bento Grid for Scoring and Analysis */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Round Scoring Card */}
+            <Card className="card-shadow border-yellow-200">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center space-x-2 text-lg">
+                  <Trophy className="h-5 w-5 text-yellow-600" />
+                  <span>Round Scores</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="text-center mb-4">
+                  <div className="text-2xl font-bold text-indigo-600">
+                    {Math.round((latestScores.confidence + latestScores.clarity + latestScores.logic + latestScores.relevance + latestScores.emotionalImpact) / 5 * 10)}/100
+                  </div>
+                  <Badge variant="outline" className="bg-yellow-50 text-yellow-700 text-xs">
+                    Overall Score
+                  </Badge>
+                </div>
+                
+                <div className="space-y-2">
+                  {[
+                    { label: 'Confidence', value: latestScores.confidence },
+                    { label: 'Clarity', value: latestScores.clarity },
+                    { label: 'Logic', value: latestScores.logic },
+                    { label: 'Relevance', value: latestScores.relevance }
+                  ].map((item) => (
+                    <div key={item.label} className="flex justify-between items-center text-sm">
+                      <span className="font-medium">{item.label}</span>
+                      <div className="flex items-center space-x-2">
+                        <div className="w-12 bg-gray-200 rounded-full h-1.5">
+                          <div 
+                            className="bg-gradient-to-r from-yellow-400 to-yellow-600 h-1.5 rounded-full"
+                            style={{ width: `${item.value * 10}%` }}
+                          />
+                        </div>
+                        <span className="text-gray-500 text-xs w-6">{item.value}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Freudian Analysis Card */}
+            <Card className="card-shadow border-purple-200">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center space-x-2 text-lg">
+                  <Brain className="h-5 w-5 text-purple-600" />
+                  <span>Psychology</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  {[
+                    { label: 'Id', sublabel: 'Instinctive', value: latestFreudAnalysis.id, color: 'bg-red-500' },
+                    { label: 'Ego', sublabel: 'Rational', value: latestFreudAnalysis.ego, color: 'bg-blue-500' },
+                    { label: 'Superego', sublabel: 'Moral', value: latestFreudAnalysis.superego, color: 'bg-green-500' }
+                  ].map((item) => (
+                    <div key={item.label} className="space-y-1">
+                      <div className="flex justify-between items-center text-sm">
+                        <div>
+                          <span className="font-medium text-gray-700">{item.label}</span>
+                          <p className="text-xs text-gray-500">{item.sublabel}</p>
+                        </div>
+                        <span className="text-xs text-gray-500">{item.value}/10</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-1.5">
+                        <div 
+                          className={`${item.color} h-1.5 rounded-full`}
+                          style={{ width: `${item.value * 10}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                
+                <div className="pt-2 border-t border-gray-200">
+                  <div className="bg-purple-50 p-2 rounded-lg">
+                    <p className="text-xs text-purple-800">{latestFreudAnalysis.tip}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Feedback Summary Card - spans both columns */}
+            <Card className="card-shadow border-blue-200 md:col-span-2">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center space-x-2 text-lg">
+                  <TrendingUp className="h-5 w-5 text-blue-600" />
+                  <span>AI Feedback</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-700 leading-relaxed">
+                  {latestScores.feedback}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
 
           <DebateTips />
           <AudioControls />

@@ -44,10 +44,10 @@ const SpeechInput = ({
           </p>
         </div>
 
-        {speechText && (
+        {speechText && !isRecording && (
           <div className="bg-blue-50 p-4 rounded-lg">
-            <h4 className="font-medium text-blue-900 mb-2">Your Speech (Transcribed)</h4>
-            <p className="text-blue-800">{speechText}</p>
+            <h4 className="font-medium text-blue-900 mb-2">Your Speech Summary</h4>
+            <p className="text-blue-800 text-sm">{speechText}</p>
           </div>
         )}
       </CardContent>
