@@ -37,8 +37,8 @@ const CompactScorePanel = ({ scores }: CompactScorePanelProps) => {
     { label: 'Confidence', value: scores.confidence, icon: Target },
   ];
 
-  const CircularProgress = ({ value, size = 48 }: { value: number; size?: number }) => {
-    const radius = (size - 8) / 2;
+  const CircularProgress = ({ value, size = 40 }: { value: number; size?: number }) => {
+    const radius = (size - 6) / 2;
     const circumference = radius * 2 * Math.PI;
     const strokeDasharray = `${(value / 100) * circumference} ${circumference}`;
 
@@ -50,7 +50,7 @@ const CompactScorePanel = ({ scores }: CompactScorePanelProps) => {
             cy={size / 2}
             r={radius}
             stroke="currentColor"
-            strokeWidth="3"
+            strokeWidth="2"
             fill="none"
             className="text-gray-200 dark:text-gray-700"
           />
@@ -59,7 +59,7 @@ const CompactScorePanel = ({ scores }: CompactScorePanelProps) => {
             cy={size / 2}
             r={radius}
             stroke="currentColor"
-            strokeWidth="3"
+            strokeWidth="2"
             fill="none"
             strokeDasharray={strokeDasharray}
             className={`transition-all duration-500 ${getProgressColor(value)}`}
@@ -75,77 +75,76 @@ const CompactScorePanel = ({ scores }: CompactScorePanelProps) => {
   };
 
   return (
-    <div className="fixed top-24 right-6 z-40">
-      <Card className="w-64 card-shadow-xl border-0 bg-white/95 dark:bg-gray-800/95 backdrop-blur-xl">
-        <CardContent className="p-4">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-2">
-              <Trophy className="h-5 w-5 text-yellow-600" />
-              <span className="font-bold text-gray-900 dark:text-white">Live Scores</span>
-            </div>
-            <Badge 
-              className={`text-lg font-bold px-3 py-1 ${getScoreColor(scores.overall)} bg-transparent border-2`}
-              style={{ 
-                borderColor: scores.overall >= 90 ? '#16a34a' : 
-                           scores.overall >= 75 ? '#2563eb' : 
-                           scores.overall >= 60 ? '#ca8a04' : '#dc2626'
-              }}
-            >
-              {scores.overall}
-            </Badge>
+    <Card className="w-full card-shadow-lg border-0 bg-white/95 dark:bg-gray-800/95 backdrop-blur-xl">
+      <CardContent className="p-4">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-2">
+            <Trophy className="h-5 w-5 text-yellow-600" />
+            <span className="font-bold text-gray-900 dark:text-white">Live Scores</span>
           </div>
+          <Badge 
+            className={`text-lg font-bold px-3 py-1 ${getScoreColor(scores.overall)} bg-transparent border-2`}
+            style={{ 
+              borderColor: scores.overall >= 90 ? '#16a34a' : 
+                         scores.overall >= 75 ? '#2563eb' : 
+                         scores.overall >= 60 ? '#ca8a04' : '#dc2626'
+            }}
+          >
+            {scores.overall}
+          </Badge>
+        </div>
 
-          {/* Score Grid */}
-          <div className="grid grid-cols-2 gap-3 mb-4">
-            {scoreItems.map((item, index) => (
-              <div
-                key={item.label}
-                className="flex flex-col items-center p-3 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 rounded-xl transition-all duration-300 hover:shadow-md"
-              >
-                <div className="flex items-center justify-between w-full mb-2">
-                  <item.icon className="h-4 w-4 text-indigo-600" />
-                  <CircularProgress value={item.value} size={32} />
-                </div>
-                
-                <span className="text-xs font-medium text-gray-700 dark:text-gray-300 text-center">
+        {/* Score Grid - Horizontal layout for better space usage */}
+        <div className="grid grid-cols-4 gap-3 mb-4">
+          {scoreItems.map((item) => (
+            <div
+              key={item.label}
+              className="flex flex-col items-center p-2 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 rounded-lg transition-all duration-300 hover:shadow-md"
+            >
+              <div className="flex items-center justify-center mb-2">
+                <CircularProgress value={item.value} size={32} />
+              </div>
+              
+              <div className="flex items-center space-x-1 mb-1">
+                <item.icon className="h-3 w-3 text-indigo-600" />
+                <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
                   {item.label}
                 </span>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
+        </div>
 
-          {/* Overall Performance */}
-          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900/30 dark:to-purple-900/30 rounded-xl p-3 border border-indigo-200 dark:border-indigo-700">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-bold text-indigo-900 dark:text-indigo-100">
-                Overall
-              </span>
-              <div className="flex items-center space-x-1">
-                <TrendingUp className="h-4 w-4 text-green-500" />
-                <span className="text-xs text-green-600 font-medium">+3%</span>
+        {/* Overall Performance - Compact horizontal layout */}
+        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900/30 dark:to-purple-900/30 rounded-lg p-3 border border-indigo-200 dark:border-indigo-700">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <CircularProgress value={scores.overall} size={36} />
+              <div>
+                <span className="text-sm font-bold text-indigo-900 dark:text-indigo-100">
+                  Overall Performance
+                </span>
+                <div className="flex items-center space-x-1 mt-1">
+                  <TrendingUp className="h-3 w-3 text-green-500" />
+                  <span className="text-xs text-green-600 font-medium">+3%</span>
+                </div>
               </div>
             </div>
             
-            <div className="flex items-center justify-center">
-              <CircularProgress value={scores.overall} size={40} />
-            </div>
-
-            <div className="text-center mt-2">
+            <div className="flex items-center space-x-2">
               <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
                 Excellent
               </Badge>
+              <div className="flex items-center space-x-1 text-xs text-gray-500 dark:text-gray-400">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                <span>Live</span>
+              </div>
             </div>
           </div>
-
-          {/* Real-time Update Indicator */}
-          <div className="flex items-center justify-center space-x-2 text-xs text-gray-500 dark:text-gray-400 mt-3">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-            <span>Live Updates</span>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

@@ -263,7 +263,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       {/* Main Content - Two Column Layout */}
       <div className="max-w-7xl mx-auto px-6 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[calc(100vh-200px)]">
-          {/* Left Column - Video Conference */}
+          {/* Left Column - Video Conference and Scores */}
           <div className="space-y-6">
             <VideoConferencePanel 
               participants={participants}
@@ -279,6 +279,9 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
                 ));
               }}
             />
+            
+            {/* Score Panel positioned below video */}
+            <CompactScorePanel scores={scores} />
           </div>
 
           {/* Right Column - Conversation Panel */}
@@ -297,9 +300,6 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
           </div>
         </div>
       </div>
-
-      {/* Compact Score Panel - Top Right Corner */}
-      <CompactScorePanel scores={scores} />
     </div>
   );
 };
