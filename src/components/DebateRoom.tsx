@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Hand, MessageSquare, Square, Trophy, Award, Target, Brain, TrendingUp } from 'lucide-react';
 import { useDebateAI } from '@/hooks/useDebateAI';
+import VoiceChatBot from './debate/VoiceChatBot';
 
 interface DebateRoomProps {
   debateType: 'ai' | '1v1' | 'mun';
@@ -459,6 +460,12 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
                 setTimeRemaining(60);
               }
             }}
+          />
+
+          {/* Voice Chat with Gabbar */}
+          <VoiceChatBot 
+            disabled={true} // Will be false when APIs are connected
+            className="mt-6"
           />
         </div>
 

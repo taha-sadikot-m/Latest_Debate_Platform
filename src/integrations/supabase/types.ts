@@ -269,6 +269,41 @@ export type Database = {
         }
         Relationships: []
       }
+      tokens: {
+        Row: {
+          amount: number | null
+          created_at: string
+          hash: string | null
+          id: string
+          source: string | null
+          user_id: string | null
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          hash?: string | null
+          id?: string
+          source?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          hash?: string | null
+          id?: string
+          source?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
