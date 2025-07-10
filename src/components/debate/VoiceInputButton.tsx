@@ -1,7 +1,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Mic, MicOff, Radio } from 'lucide-react';
+import { Mic, MicOff, Radio, Volume2 } from 'lucide-react';
 
 interface VoiceInputButtonProps {
   isRecording: boolean;
@@ -19,72 +19,82 @@ const VoiceInputButton = ({
   return (
     <Card className="card-shadow border-0 bg-white/70 dark:bg-gray-800/70 backdrop-blur-lg">
       <CardContent className="p-6">
-        <div className="flex flex-col items-center space-y-4">
+        <div className="flex flex-col items-center space-y-6">
           {/* Main Recording Button */}
           <Button
             size="lg"
             disabled={disabled}
             onClick={isRecording ? onStopRecording : onStartRecording}
-            className={`w-24 h-24 rounded-full text-white font-semibold transition-all duration-300 ${
+            className={`w-32 h-32 rounded-full text-white font-bold text-lg transition-all duration-300 shadow-2xl ${
               isRecording 
-                ? 'bg-red-500 hover:bg-red-600 animate-pulse shadow-lg shadow-red-500/50' 
+                ? 'bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 animate-pulse scale-110 shadow-red-500/50' 
                 : disabled 
                 ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg hover:shadow-xl hover:scale-105'
+                : 'bg-gradient-to-br from-indigo-500 via-purple-500 to-indigo-600 hover:from-indigo-600 hover:via-purple-600 hover:to-indigo-700 hover:scale-105 shadow-indigo-500/30'
             }`}
           >
-            {isRecording ? (
-              <MicOff className="h-8 w-8" />
-            ) : (
-              <Mic className="h-8 w-8" />
-            )}
+            <div className="flex flex-col items-center space-y-2">
+              {isRecording ? (
+                <MicOff className="h-12 w-12" />
+              ) : (
+                <Mic className="h-12 w-12" />
+              )}
+              <span className="text-sm font-bold">
+                {isRecording ? 'Stop' : 'Speak'}
+              </span>
+            </div>
           </Button>
 
           {/* Recording Status */}
-          <div className="text-center space-y-2">
+          <div className="text-center space-y-3">
             {isRecording ? (
-              <div className="flex items-center justify-center space-x-2">
-                <Radio className="h-4 w-4 text-red-500 animate-pulse" />
-                <span className="text-sm font-medium text-red-600 dark:text-red-400">
-                  Recording... Click to stop
-                </span>
+              <div className="space-y-3">
+                <div className="flex items-center justify-center space-x-3">
+                  <Radio className="h-5 w-5 text-red-500 animate-pulse" />
+                  <span className="text-lg font-bold text-red-600 dark:text-red-400">
+                    Recording in Progress
+                  </span>
+                  <Volume2 className="h-5 w-5 text-red-500 animate-bounce" />
+                </div>
+                
+                {/* Enhanced Waveform Animation */}
+                <div className="flex items-center justify-center space-x-1">
+                  {[...Array(7)].map((_, i) => (
+                    <div
+                      key={i}
+                      className="bg-gradient-to-t from-red-500 to-red-300 rounded-full animate-pulse"
+                      style={{
+                        width: '4px',
+                        height: `${Math.random() * 32 + 12}px`,
+                        animationDelay: `${i * 0.15}s`,
+                        animationDuration: `${0.5 + Math.random() * 0.3}s`
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
             ) : (
-              <div>
-                <p className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">
                   🎤 Start Speaking
                 </p>
-                <p className="text-sm text-gray-600 dark:text-gray-300">
+                <p className="text-sm text-gray-600 dark:text-gray-300 max-w-sm">
                   {disabled 
                     ? 'Wait for your turn to speak' 
-                    : 'Click the button and speak your argument'
+                    : 'Press the button and deliver your argument with confidence'
                   }
                 </p>
               </div>
             )}
           </div>
 
-          {/* Waveform Animation */}
-          {isRecording && (
-            <div className="flex items-center justify-center space-x-1">
-              {[...Array(5)].map((_, i) => (
-                <div
-                  key={i}
-                  className="w-1 bg-indigo-500 rounded-full animate-pulse"
-                  style={{
-                    height: `${Math.random() * 20 + 10}px`,
-                    animationDelay: `${i * 0.1}s`,
-                    animationDuration: '0.5s'
-                  }}
-                />
-              ))}
+          {/* Voice Quality Indicator */}
+          {!isRecording && !disabled && (
+            <div className="flex items-center justify-center space-x-2 text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 rounded-full px-4 py-2">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+              <span>Advanced STT • Real-time transcription ready</span>
             </div>
           )}
-
-          {/* Instructions */}
-          <div className="text-center text-xs text-gray-500 dark:text-gray-400 max-w-sm">
-            <p>Your speech will be transcribed in real-time using advanced STT technology</p>
-          </div>
         </div>
       </CardContent>
     </Card>

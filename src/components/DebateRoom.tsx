@@ -3,11 +3,11 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Mic, MicOff, Video, VideoOff, Users, Trophy } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, Users, Trophy, ArrowLeft } from 'lucide-react';
 import { useDebateAI } from '@/hooks/useDebateAI';
 import VideoConferencePanel from './debate/VideoConferencePanel';
 import ConversationPanel from './debate/ConversationPanel';
-import FloatingScorePanel from './debate/FloatingScorePanel';
+import CompactScorePanel from './debate/CompactScorePanel';
 import VoiceInputButton from './debate/VoiceInputButton';
 
 interface DebateRoomProps {
@@ -19,7 +19,7 @@ interface DebateRoomProps {
 
 interface Message {
   id: string;
-  type: 'user' | 'gabbar' | 'system';
+  type: 'user' | 'gabbar-ai' | 'system';
   text: string;
   timestamp: Date;
   confidence?: number;
@@ -48,27 +48,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentSpeaker, setCurrentSpeaker] = useState<'student' | 'opponent'>('student');
   const [assignedSide] = useState<'FOR' | 'AGAINST'>(Math.random() > 0.5 ? 'FOR' : 'AGAINST');
-  const [participants, setParticipants] = useState<Participant[]>([
-    {
-      id: 'user',
-      name: 'You',
-      isLocal: true,
-      videoEnabled: true,
-      audioEnabled: true,
-      speaking: false,
-      timeRemaining: 60
-    },
-    {
-      id: 'gabbar',
-      name: 'Gabbar Singh',
-      isLocal: false,
-      videoEnabled: false,
-      audioEnabled: true,
-      speaking: false,
-      timeRemaining: 60
-    }
-  ]);
-
+  const [participants, setParticipants] = useState<Participant[]>([]);
   const [scores, setScores] = useState<ScoreData>({
     creativity: 75,
     fluency: 82,
@@ -83,12 +63,78 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
     assignedSide
   });
 
+  // Initialize participants based on debate type
+  useEffect(() => {
+    if (debateType === 'ai' || debateType === '1v1') {
+      setParticipants([
+        {
+          id: 'user',
+          name: 'You',
+          isLocal: true,
+          videoEnabled: true,
+          audioEnabled: true,
+          speaking: false,
+          timeRemaining: 300
+        },
+        ...(debateType === '1v1' ? [{
+          id: 'opponent',
+          name: 'Opponent',
+          isLocal: false,
+          videoEnabled: true,
+          audioEnabled: true,
+          speaking: false,
+          timeRemaining: 300
+        }] : [])
+      ]);
+    } else {
+      // Multi-participant setup for MUN
+      setParticipants([
+        {
+          id: 'user',
+          name: 'You',
+          isLocal: true,
+          videoEnabled: true,
+          audioEnabled: true,
+          speaking: false,
+          timeRemaining: 180
+        },
+        {
+          id: 'participant2',
+          name: 'Alex Chen',
+          isLocal: false,
+          videoEnabled: true,
+          audioEnabled: true,
+          speaking: false,
+          timeRemaining: 180
+        },
+        {
+          id: 'participant3',
+          name: 'Sarah Williams',
+          isLocal: false,
+          videoEnabled: false,
+          audioEnabled: true,
+          speaking: false,
+          timeRemaining: 180
+        },
+        {
+          id: 'participant4',
+          name: 'Marcus Johnson',
+          isLocal: false,
+          videoEnabled: true,
+          audioEnabled: true,
+          speaking: false,
+          timeRemaining: 180
+        }
+      ]);
+    }
+  }, [debateType]);
+
   const gabbarResponses = [
-    "अरे O साले, बहुत बोलता है तू! मैं गब्बर सिंह हूँ, तेरे arguments कमजोर हैं।",
-    "जो डर गया समझो मर गया! तू debate में मेरे सामने टिक नहीं सकता।",
-    "तेरा logic बिल्कुल गलत है। मैंने बहुत debates जीते हैं।",
-    "बहुत strong points चाहिए मेरे सामने जीतने के लिए।",
-    "अच्छा point है, लेकिन गब्बर से बेहतर बोलना पड़ेगा!"
+    "That's an interesting perspective, but I disagree. Let me present the counter-argument.",
+    "Your logic has some flaws. Here's why that approach won't work in practice.",
+    "I've analyzed thousands of debates, and this strategy rarely succeeds. Here's a better approach.",
+    "Strong opening, but you're missing the key economic implications of this policy.",
+    "That's a compelling argument! However, consider the long-term consequences you haven't addressed."
   ];
 
   const handleStartRecording = async () => {
@@ -141,27 +187,19 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       overall: 0
     }));
 
-    // Generate Gabbar response after a delay
-    setTimeout(() => {
-      setParticipants(prev => prev.map(p => 
-        p.id === 'gabbar' ? { ...p, speaking: true } : p
-      ));
-
-      const gabbarMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        type: 'gabbar',
-        text: gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)],
-        timestamp: new Date()
-      };
-
-      setMessages(prev => [gabbarMessage, ...prev]);
-
+    // Generate Gabbar AI response after a delay (only for AI mode)
+    if (debateType === 'ai') {
       setTimeout(() => {
-        setParticipants(prev => prev.map(p => 
-          p.id === 'gabbar' ? { ...p, speaking: false } : p
-        ));
-      }, 2000);
-    }, 1500);
+        const gabbarMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          type: 'gabbar-ai',
+          text: gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)],
+          timestamp: new Date()
+        };
+
+        setMessages(prev => [gabbarMessage, ...prev]);
+      }, 1500);
+    }
   };
 
   // Calculate overall score
@@ -169,6 +207,15 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
     const overall = Math.round((scores.creativity + scores.fluency + scores.grammar + scores.confidence) / 4);
     setScores(prev => ({ ...prev, overall }));
   }, [scores.creativity, scores.fluency, scores.grammar, scores.confidence]);
+
+  const getDebateTypeLabel = () => {
+    switch (debateType) {
+      case 'ai': return 'AI Debate';
+      case '1v1': return '1v1 Debate';
+      case 'mun': return 'MUN Debate';
+      default: return 'Debate';
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-indigo-900">
@@ -184,7 +231,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
                 </h1>
               </div>
               <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200">
-                {debateType.toUpperCase()}
+                {getDebateTypeLabel()}
               </Badge>
               <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                 {assignedSide}
@@ -195,11 +242,12 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
               <div className="flex items-center space-x-2">
                 <Users className="h-4 w-4 text-gray-500" />
                 <span className="text-sm text-gray-600 dark:text-gray-300">
-                  {participants.length} participants
+                  {participants.length} participant{participants.length !== 1 ? 's' : ''}
                 </span>
               </div>
-              <Button variant="outline" onClick={onExit}>
-                Exit Room
+              <Button variant="outline" onClick={onExit} className="flex items-center space-x-2">
+                <ArrowLeft className="h-4 w-4" />
+                <span>Exit Room</span>
               </Button>
             </div>
           </div>
@@ -219,6 +267,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
           <div className="space-y-6">
             <VideoConferencePanel 
               participants={participants}
+              debateType={debateType}
               onToggleVideo={(id) => {
                 setParticipants(prev => prev.map(p => 
                   p.id === id ? { ...p, videoEnabled: !p.videoEnabled } : p
@@ -234,7 +283,10 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
 
           {/* Right Column - Conversation Panel */}
           <div className="flex flex-col space-y-6">
-            <ConversationPanel messages={messages} />
+            <ConversationPanel 
+              messages={messages} 
+              showAI={debateType === 'ai'}
+            />
             
             <VoiceInputButton
               isRecording={isRecording}
@@ -246,8 +298,8 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
         </div>
       </div>
 
-      {/* Floating Score Panel */}
-      <FloatingScorePanel scores={scores} />
+      {/* Compact Score Panel - Top Right Corner */}
+      <CompactScorePanel scores={scores} />
     </div>
   );
 };
