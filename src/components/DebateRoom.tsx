@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -264,7 +263,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       <div className="max-w-7xl mx-auto px-6 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[calc(100vh-200px)]">
           {/* Left Column - Video Conference and Scores */}
-          <div className="flex flex-col space-y-4">
+          <div className="flex flex-col space-y-2">
             <VideoConferencePanel 
               participants={participants}
               debateType={debateType}
