@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Mic, MicOff, Video, VideoOff, Users, Trophy, ArrowLeft } from 'lucide-react';
 import { useDebateAI } from '@/hooks/useDebateAI';
+import { useDeepSeekAI } from '@/hooks/useDeepSeekAI';
 import VideoConferencePanel from './debate/VideoConferencePanel';
 import ConversationPanel from './debate/ConversationPanel';
 import CompactScorePanel from './debate/CompactScorePanel';
@@ -19,10 +20,13 @@ interface DebateRoomProps {
 
 interface Message {
   id: string;
-  type: 'user' | 'gabbar-ai' | 'system';
+  type: 'user' | 'gabbar-ai' | 'deepseek-ai' | 'system';
   text: string;
   timestamp: Date;
   confidence?: number;
+  relevance?: string;
+  processingTime?: number;
+  model?: string;
 }
 
 interface Participant {
@@ -61,6 +65,11 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
     topic,
     theme: 'General',
     assignedSide
+  });
+
+  const deepSeekAI = useDeepSeekAI({
+    topic,
+    context: `Debate topic: ${topic}, User side: ${assignedSide}`
   });
 
   // Initialize participants based on debate type
@@ -153,7 +162,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
     }, recordingDuration);
   };
 
-  const handleStopRecording = () => {
+  const handleStopRecording = async () => {
     setIsRecording(false);
     
     // Update participant speaking status
@@ -187,18 +196,44 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       overall: 0
     }));
 
-    // Generate Gabbar AI response after a delay (only for AI mode)
+    // Generate AI response based on debate type
     if (debateType === 'ai') {
-      setTimeout(() => {
-        const gabbarMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          type: 'gabbar-ai',
-          text: gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)],
-          timestamp: new Date()
-        };
+      // Randomly choose between Gabbar AI and DeepSeek AI
+      const useDeepSeek = Math.random() > 0.5;
+      
+      if (useDeepSeek) {
+        // Use DeepSeek AI
+        const deepSeekResponse = await deepSeekAI.sendToDeepSeek(userMessage.text);
+        
+        if (deepSeekResponse) {
+          const deepSeekMessage: Message = {
+            id: (Date.now() + 2).toString(),
+            type: 'deepseek-ai',
+            text: deepSeekResponse.reply,
+            timestamp: new Date(),
+            confidence: deepSeekResponse.confidence,
+            relevance: deepSeekResponse.relevance,
+            processingTime: deepSeekResponse.processingTime,
+            model: deepSeekResponse.model
+          };
 
-        setMessages(prev => [gabbarMessage, ...prev]);
-      }, 1500);
+          setTimeout(() => {
+            setMessages(prev => [deepSeekMessage, ...prev]);
+          }, 1500);
+        }
+      } else {
+        // Use traditional Gabbar AI
+        setTimeout(() => {
+          const gabbarMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            type: 'gabbar-ai',
+            text: gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)],
+            timestamp: new Date()
+          };
+
+          setMessages(prev => [gabbarMessage, ...prev]);
+        }, 1500);
+      }
     }
   };
 
@@ -236,6 +271,11 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
               <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                 {assignedSide}
               </Badge>
+              {debateType === 'ai' && (
+                <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">
+                  DeepSeek Enhanced
+                </Badge>
+              )}
             </div>
             
             <div className="flex items-center space-x-3">
@@ -329,6 +369,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
         onStartRecording={handleStartRecording}
         onStopRecording={handleStopRecording}
         disabled={currentSpeaker !== 'student'}
+        isDeepSeekProcessing={deepSeekAI.isProcessing}
       />
     </div>
   );

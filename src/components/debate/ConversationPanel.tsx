@@ -1,15 +1,18 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MessageSquare, User, Bot, CheckCircle, Zap } from 'lucide-react';
+import { MessageSquare, User, Bot, CheckCircle, Zap, Brain } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface Message {
   id: string;
-  type: 'user' | 'gabbar-ai' | 'system';
+  type: 'user' | 'gabbar-ai' | 'deepseek-ai' | 'system';
   text: string;
   timestamp: Date;
   confidence?: number;
+  relevance?: string;
+  processingTime?: number;
+  model?: string;
 }
 
 interface ConversationPanelProps {
@@ -26,6 +29,55 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
     });
   };
 
+  const getMessageIcon = (type: string) => {
+    switch (type) {
+      case 'user':
+        return <User className="h-4 w-4" />;
+      case 'gabbar-ai':
+        return (
+          <div className="flex items-center space-x-1">
+            <Zap className="h-4 w-4" />
+            <Bot className="h-4 w-4" />
+          </div>
+        );
+      case 'deepseek-ai':
+        return (
+          <div className="flex items-center space-x-1">
+            <Brain className="h-4 w-4" />
+            <Bot className="h-4 w-4" />
+          </div>
+        );
+      default:
+        return <MessageSquare className="h-4 w-4" />;
+    }
+  };
+
+  const getMessageLabel = (type: string) => {
+    switch (type) {
+      case 'user':
+        return 'You';
+      case 'gabbar-ai':
+        return 'Gabbar AI';
+      case 'deepseek-ai':
+        return 'Gabbar AI (powered by DeepSeek)';
+      default:
+        return 'System';
+    }
+  };
+
+  const getMessageStyles = (type: string) => {
+    switch (type) {
+      case 'user':
+        return 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-lg';
+      case 'gabbar-ai':
+        return 'bg-gradient-to-br from-purple-600 to-purple-700 text-white shadow-xl border-2 border-purple-400';
+      case 'deepseek-ai':
+        return 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-xl border-2 border-emerald-400';
+      default:
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-md';
+    }
+  };
+
   return (
     <Card className="flex-1 card-shadow-lg border-0 bg-white/70 dark:bg-gray-800/70 backdrop-blur-lg">
       <CardHeader className="pb-4">
@@ -36,9 +88,14 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
             Real-time STT
           </Badge>
           {showAI && (
-            <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-xs">
-              AI Enabled
-            </Badge>
+            <>
+              <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-xs">
+                AI Enabled
+              </Badge>
+              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs">
+                DeepSeek Ready
+              </Badge>
+            </>
           )}
         </CardTitle>
       </CardHeader>
@@ -53,7 +110,7 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
               </h3>
               <p className="text-sm text-gray-400 max-w-sm leading-relaxed">
                 Click "Start Speaking" below to begin your conversation
-                {showAI ? ' with Gabbar AI' : ' with your opponent'}
+                {showAI ? ' with Gabbar AI powered by DeepSeek' : ' with your opponent'}
               </p>
             </div>
           ) : (
@@ -64,31 +121,15 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
                   className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-5 py-4 relative ${
-                      message.type === 'user'
-                        ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-lg'
-                        : message.type === 'gabbar-ai'
-                        ? 'bg-gradient-to-br from-purple-600 to-purple-700 text-white shadow-xl border-2 border-purple-400'
-                        : 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-md'
-                    }`}
+                    className={`max-w-[85%] rounded-2xl px-5 py-4 relative ${getMessageStyles(message.type)}`}
                   >
                     {/* Message Header */}
                     <div className="flex items-center space-x-3 mb-3">
                       <div className="flex items-center space-x-2">
-                        {message.type === 'user' ? (
-                          <User className="h-4 w-4" />
-                        ) : message.type === 'gabbar-ai' ? (
-                          <div className="flex items-center space-x-1">
-                            <Zap className="h-4 w-4" />
-                            <Bot className="h-4 w-4" />
-                          </div>
-                        ) : (
-                          <MessageSquare className="h-4 w-4" />
-                        )}
+                        {getMessageIcon(message.type)}
                         
                         <span className="text-sm font-bold opacity-90">
-                          {message.type === 'user' ? 'You' : 
-                           message.type === 'gabbar-ai' ? 'Gabbar AI' : 'System'}
+                          {getMessageLabel(message.type)}
                         </span>
                       </div>
                       
@@ -108,19 +149,34 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
 
                     {/* Message Content */}
                     <p className={`text-sm leading-relaxed ${
-                      message.type === 'gabbar-ai' 
+                      message.type === 'gabbar-ai' || message.type === 'deepseek-ai'
                         ? 'font-bold text-white drop-shadow-sm' 
                         : 'font-medium'
                     }`}>
                       {message.text}
                     </p>
 
-                    {/* Gabbar AI Special Styling */}
-                    {message.type === 'gabbar-ai' && (
-                      <div className="mt-4 pt-3 border-t border-purple-400/40">
-                        <Badge className="bg-yellow-400 text-black text-xs font-bold px-3 py-1">
-                          🤖 AI OPPONENT
-                        </Badge>
+                    {/* AI Special Styling */}
+                    {(message.type === 'gabbar-ai' || message.type === 'deepseek-ai') && (
+                      <div className="mt-4 pt-3 border-t border-white/40">
+                        <div className="flex items-center justify-between">
+                          <Badge className={`text-xs font-bold px-3 py-1 ${
+                            message.type === 'deepseek-ai' 
+                              ? 'bg-emerald-400 text-black' 
+                              : 'bg-yellow-400 text-black'
+                          }`}>
+                            {message.type === 'deepseek-ai' ? '🧠 DeepSeek AI' : '🤖 AI OPPONENT'}
+                          </Badge>
+                          
+                          {message.relevance && (
+                            <div className="flex items-center space-x-2 text-xs opacity-80">
+                              <span>Relevance: {message.relevance}</span>
+                              {message.processingTime && (
+                                <span>• {message.processingTime}ms</span>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
 
@@ -130,6 +186,9 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
                     )}
                     {message.type === 'gabbar-ai' && (
                       <div className="absolute -bottom-1 -left-1 w-0 h-0 border-r-8 border-r-purple-700 border-t-8 border-t-transparent"></div>
+                    )}
+                    {message.type === 'deepseek-ai' && (
+                      <div className="absolute -bottom-1 -left-1 w-0 h-0 border-r-8 border-r-teal-700 border-t-8 border-t-transparent"></div>
                     )}
                   </div>
                 </div>
