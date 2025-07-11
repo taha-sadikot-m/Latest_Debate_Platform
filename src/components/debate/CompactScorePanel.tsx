@@ -2,7 +2,7 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 
 interface ScoreData {
   creativity: number;
@@ -23,17 +23,11 @@ const CompactScorePanel = ({ scores }: CompactScorePanelProps) => {
     return 'text-red-600 dark:text-red-400';
   };
 
-  const getProgressColor = (score: number) => {
-    if (score >= 80) return 'bg-green-500';
-    if (score >= 60) return 'bg-yellow-500';
-    return 'bg-red-500';
-  };
-
   const scoreItems = [
-    { label: 'Creativity', value: scores.creativity },
-    { label: 'Fluency', value: scores.fluency },
-    { label: 'Grammar', value: scores.grammar },
-    { label: 'Confidence', value: scores.confidence }
+    { label: 'Creativity', value: scores.creativity, color: 'indigo' },
+    { label: 'Fluency', value: scores.fluency, color: 'blue' },
+    { label: 'Grammar', value: scores.grammar, color: 'green' },
+    { label: 'Confidence', value: scores.confidence, color: 'purple' }
   ];
 
   return (
@@ -63,9 +57,6 @@ const CompactScorePanel = ({ scores }: CompactScorePanelProps) => {
               <Progress 
                 value={item.value} 
                 className="h-2" 
-                style={{
-                  background: 'rgba(0,0,0,0.1)'
-                }}
               />
             </div>
           ))}

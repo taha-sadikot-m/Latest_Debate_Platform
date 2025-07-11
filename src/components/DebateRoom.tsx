@@ -8,6 +8,7 @@ import VideoConferencePanel from './debate/VideoConferencePanel';
 import ConversationPanel from './debate/ConversationPanel';
 import CompactScorePanel from './debate/CompactScorePanel';
 import VoiceInputButton from './debate/VoiceInputButton';
+import FloatingMicrophone from './debate/FloatingMicrophone';
 
 interface DebateRoomProps {
   debateType: 'ai' | '1v1' | 'mun';
@@ -218,10 +219,10 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-indigo-900">
-      {/* Header */}
+      {/* Header with Performance Metrics */}
       <div className="sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-4">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
                 <Trophy className="h-6 w-6 text-indigo-600" />
@@ -251,19 +252,51 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
             </div>
           </div>
           
-          <div className="mt-3">
-            <p className="text-sm text-gray-600 dark:text-gray-300 font-medium">
-              Topic: {topic}
-            </p>
+          {/* Performance Metrics in Header */}
+          <div className="flex items-center justify-between">
+            <div className="flex-1">
+              <p className="text-sm text-gray-600 dark:text-gray-300 font-medium mb-2">
+                Topic: {topic}
+              </p>
+            </div>
+            
+            {/* Compact Performance Metrics */}
+            <div className="flex items-center space-x-6 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-lg px-4 py-2 border border-gray-200/50 dark:border-gray-700/50">
+              <div className="flex items-center space-x-4">
+                <div className="text-center">
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Creativity</div>
+                  <div className="text-sm font-bold text-indigo-600 dark:text-indigo-400">{scores.creativity}%</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Fluency</div>
+                  <div className="text-sm font-bold text-blue-600 dark:text-blue-400">{scores.fluency}%</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Grammar</div>
+                  <div className="text-sm font-bold text-green-600 dark:text-green-400">{scores.grammar}%</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Confidence</div>
+                  <div className="text-sm font-bold text-purple-600 dark:text-purple-400">{scores.confidence}%</div>
+                </div>
+              </div>
+              
+              <div className="h-8 w-px bg-gray-300 dark:bg-gray-600"></div>
+              
+              <div className="text-center">
+                <div className="text-xs text-gray-500 dark:text-gray-400">Overall</div>
+                <div className="text-lg font-bold text-indigo-600 dark:text-indigo-400">{scores.overall}%</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Main Content - Two Column Layout */}
       <div className="max-w-7xl mx-auto px-6 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[calc(100vh-200px)]">
-          {/* Left Column - Video Conference and Scores */}
-          <div className="flex flex-col space-y-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[calc(100vh-220px)]">
+          {/* Left Column - Video Conference Only */}
+          <div className="flex flex-col">
             <VideoConferencePanel 
               participants={participants}
               debateType={debateType}
@@ -278,27 +311,25 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
                 ));
               }}
             />
-            
-            {/* Score Panel positioned directly below video */}
-            <CompactScorePanel scores={scores} />
           </div>
 
-          {/* Right Column - Conversation Panel */}
-          <div className="flex flex-col space-y-6">
+          {/* Right Column - Conversation Panel Only */}
+          <div className="flex flex-col">
             <ConversationPanel 
               messages={messages} 
               showAI={debateType === 'ai'}
             />
-            
-            <VoiceInputButton
-              isRecording={isRecording}
-              onStartRecording={handleStartRecording}
-              onStopRecording={handleStopRecording}
-              disabled={currentSpeaker !== 'student'}
-            />
           </div>
         </div>
       </div>
+
+      {/* Floating Microphone Button */}
+      <FloatingMicrophone
+        isRecording={isRecording}
+        onStartRecording={handleStartRecording}
+        onStopRecording={handleStopRecording}
+        disabled={currentSpeaker !== 'student'}
+      />
     </div>
   );
 };
