@@ -23,7 +23,7 @@ const FloatingMicrophone = ({
           size="lg"
           disabled={disabled}
           onClick={isRecording ? onStopRecording : onStartRecording}
-          className={`w-16 h-16 rounded-full shadow-2xl transition-all duration-300 ${
+          className={`w-18 h-18 rounded-full shadow-2xl transition-all duration-300 ${
             isRecording 
               ? 'bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 animate-pulse scale-110 shadow-red-500/50' 
               : disabled 
@@ -32,9 +32,9 @@ const FloatingMicrophone = ({
           }`}
         >
           {isRecording ? (
-            <MicOff className="h-6 w-6 text-white" />
+            <MicOff className="h-7 w-7 text-white" />
           ) : (
-            <Mic className="h-6 w-6 text-white" />
+            <Mic className="h-7 w-7 text-white" />
           )}
         </Button>
 
