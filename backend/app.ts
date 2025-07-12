@@ -1,7 +1,9 @@
+
 import express from 'express';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import { createTokenHash } from './routes/createTokenHash';
+import { deepseekChat } from './routes/deepseek';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
