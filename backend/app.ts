@@ -9,10 +9,9 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(bodyParser.json());
 
-// Register your token route
 app.post('/api/create-token', createTokenHash);
 
-app.get('/', (req, res) => {
+app.get('/', (_req, res) => {
   res.send('Backend is running 🚀');
 });
 

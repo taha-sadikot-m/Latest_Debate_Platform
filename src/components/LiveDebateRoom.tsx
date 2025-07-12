@@ -1,13 +1,25 @@
-
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from '@/components/ui/form';
 import { useForm } from 'react-hook-form';
 import { Users, ArrowLeft, Target, Trophy, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -54,7 +66,18 @@ interface LiveDebateRoomProps {
   onStartDebate: (topic: Topic, opponent: OnlineUser) => void;
 }
 
-const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebateRoomProps) => {
+interface SuggestTopicFormValues {
+  title: string;
+  description?: string;
+  timeEstimate: string;
+}
+
+const LiveDebateRoom = ({
+  difficulty,
+  theme,
+  onBack,
+  onStartDebate,
+}: LiveDebateRoomProps) => {
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
   const [selectedOpponent, setSelectedOpponent] = useState<OnlineUser | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -62,7 +85,7 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
   const [loadingTopics, setLoadingTopics] = useState(true);
   const { toast } = useToast();
 
-  const fetchTopics = async () => {
+  const fetchTopics = useCallback(async () => {
     setLoadingTopics(true);
     try {
       const { data, error } = await supabase
@@ -74,56 +97,51 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      
-      // Transform database topics to match our Topic interface
-      const transformedTopics: Topic[] = (data || []).map((dbTopic: DatabaseTopic) => ({
+
+      const transformed: Topic[] = (data || []).map((dbTopic: DatabaseTopic) => ({
         id: dbTopic.id,
         title: dbTopic.title,
         description: dbTopic.description || '',
-        difficulty: ['Easy', 'Medium', 'Hard'].includes(dbTopic.difficulty) 
-          ? dbTopic.difficulty as 'Easy' | 'Medium' | 'Hard' 
+        difficulty: ['Easy', 'Medium', 'Hard'].includes(dbTopic.difficulty)
+          ? (dbTopic.difficulty as 'Easy' | 'Medium' | 'Hard')
           : 'Medium',
         theme: dbTopic.theme || theme,
         time_estimate: dbTopic.time_estimate || '15 min',
-        status: ['approved', 'pending', 'rejected'].includes(dbTopic.status)
-          ? dbTopic.status as 'approved' | 'pending' | 'rejected'
-          : 'pending'
+        status: dbTopic.status as Topic['status'],
       }));
-      
-      setTopics(transformedTopics);
+
+      setTopics(transformed);
     } catch (err) {
       console.error('Error fetching topics:', err);
     } finally {
       setLoadingTopics(false);
     }
-  };
+  }, [difficulty, theme]);
 
-  // Fetch online users (real)
-  const fetchOnlineUsers = async () => {
+  const fetchOnlineUsers = useCallback(async () => {
     const { data, error } = await supabase
       .from('online_status')
       .select('user_id, status, profiles (full_name)')
       .eq('status', 'available');
 
-    if (error) return console.error('Error fetching online users:', error);
+    if (error) return console.error('Error fetching users:', error);
 
     const users: OnlineUser[] = (data || []).map((entry) => ({
       id: entry.user_id,
-      name: entry.profiles?.full_name || 'Unknown User',
-      status: 'available' as const,
-      level: 'Beginner' as const, // Default to Beginner for now
+      name: entry.profiles?.full_name || 'Unknown',
+      status: 'available',
+      level: 'Beginner',
       tokens: 0,
       country: 'India',
     }));
-    setOnlineUsers(users);
-  };
 
-  // Matchmaking logic
+    setOnlineUsers(users);
+  }, []);
+
   const handleStartMatchmaking = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    // 1. Insert yourself into matchmaking_queue
     await supabase.from('matchmaking_queue').upsert({
       user_id: user.id,
       difficulty,
@@ -131,7 +149,6 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
       status: 'searching',
     });
 
-    // 2. Check for another searching user
     const { data: opponents } = await supabase
       .from('matchmaking_queue')
       .select('user_id')
@@ -141,16 +158,14 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
       .neq('user_id', user.id)
       .limit(1);
 
-    if (opponents && opponents.length > 0) {
+    if (opponents?.length) {
       const matchedUserId = opponents[0].user_id;
 
-      // 3. Mark both as matched
       await supabase
         .from('matchmaking_queue')
         .update({ status: 'matched' })
         .in('user_id', [user.id, matchedUserId]);
 
-      // 4. Fetch opponent profile
       const { data: profile } = await supabase
         .from('profiles')
         .select('full_name')
@@ -166,12 +181,38 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
           country: 'India',
           status: 'available',
         };
-
         setSelectedOpponent(opponent);
         toast({ title: 'Match Found!', description: `You're paired with ${profile.full_name}` });
       }
     } else {
       toast({ title: 'Searching...', description: 'Waiting for an opponent to join...' });
+    }
+  };
+
+  const suggestForm = useForm<SuggestTopicFormValues>({
+    defaultValues: { title: '', description: '', timeEstimate: '' },
+  });
+
+  const onSuggestTopic = async (values: SuggestTopicFormValues) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    try {
+      const { error } = await supabase.from('debate_topics').insert({
+        title: values.title.trim(),
+        description: values.description?.trim() || null,
+        time_estimate: values.timeEstimate.trim(),
+        difficulty,
+        theme,
+        created_by: user?.id || null,
+        status: 'pending',
+      });
+
+      if (error) throw error;
+
+      toast({ title: 'Topic Suggested', description: 'Your topic was submitted for approval.' });
+      suggestForm.reset();
+    } catch (err) {
+      console.error('Error suggesting topic:', err);
+      toast({ title: 'Error', description: 'Failed to suggest topic.', variant: 'destructive' });
     }
   };
 
@@ -191,41 +232,7 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
     return () => {
       supabase.removeChannel(subscription);
     };
-  }, [difficulty, theme]);
-
-  const availableUsers = onlineUsers;
-
-  const suggestForm = useForm({
-    defaultValues: {
-      title: '',
-      description: '',
-      timeEstimate: '',
-    }
-  });
-
-  const onSuggestTopic = async (values: any) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    try {
-      const { error } = await supabase
-        .from('debate_topics')
-        .insert({
-          title: values.title.trim(),
-          description: values.description?.trim() || null,
-          time_estimate: values.timeEstimate.trim(),
-          difficulty,
-          theme,
-          created_by: user?.id || null,
-          status: 'pending',
-        });
-
-      if (error) throw error;
-      toast({ title: 'Topic Suggested', description: 'Your topic was submitted for approval.' });
-      suggestForm.reset();
-    } catch (err) {
-      console.error('Error suggesting topic:', err);
-      toast({ title: 'Error', description: 'Failed to suggest topic.', variant: 'destructive' });
-    }
-  };
+  }, [fetchTopics, fetchOnlineUsers]);
 
   return (
     <div className="max-w-7xl mx-auto p-6 space-y-6">
@@ -255,7 +262,7 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
               <FormField
                 control={suggestForm.control}
                 name="title"
-                rules={{ required: "Title is required" }}
+                rules={{ required: 'Title is required' }}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Topic Title</FormLabel>
@@ -277,7 +284,7 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
               <FormField
                 control={suggestForm.control}
                 name="timeEstimate"
-                rules={{ required: "Estimated time is required" }}
+                rules={{ required: 'Estimated time is required' }}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Time Estimate</FormLabel>
@@ -311,7 +318,11 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
               {topics.map((topic) => (
                 <div
                   key={topic.id}
-                  className={`p-4 border rounded-lg cursor-pointer transition-all ${selectedTopic?.id === topic.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}
+                  className={`p-4 border rounded-lg cursor-pointer transition-all ${
+                    selectedTopic?.id === topic.id
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
                   onClick={() => setSelectedTopic(topic)}
                 >
                   <div className="flex items-center justify-between mb-2">
@@ -333,15 +344,19 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
           <CardTitle className="flex items-center space-x-2">
             <Users className="h-6 w-6 text-green-600" />
             <span>Online Opponents</span>
-            <Badge className="bg-green-100 text-green-700">{availableUsers.length} available</Badge>
+            <Badge className="bg-green-100 text-green-700">{onlineUsers.length} available</Badge>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {availableUsers.map((user) => (
+            {onlineUsers.map((user) => (
               <div
                 key={user.id}
-                className={`p-3 border rounded-lg cursor-pointer transition-all ${selectedOpponent?.id === user.id ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-300'}`}
+                className={`p-3 border rounded-lg cursor-pointer transition-all ${
+                  selectedOpponent?.id === user.id
+                    ? 'border-green-500 bg-green-50'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
                 onClick={() => setSelectedOpponent(user)}
               >
                 <div className="flex justify-between">
@@ -363,7 +378,11 @@ const LiveDebateRoom = ({ difficulty, theme, onBack, onStartDebate }: LiveDebate
           className="bg-green-500 hover:bg-green-600"
           size="lg"
           disabled={!selectedTopic || !selectedOpponent}
-          onClick={() => selectedTopic && selectedOpponent && onStartDebate(selectedTopic, selectedOpponent)}
+          onClick={() =>
+            selectedTopic &&
+            selectedOpponent &&
+            onStartDebate(selectedTopic, selectedOpponent)
+          }
         >
           Start Debate
         </Button>

@@ -1,9 +1,12 @@
-
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card, CardContent, CardDescription, CardHeader, CardTitle
+} from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Users, Globe, Shield, ArrowLeft, Target, Trophy } from 'lucide-react';
+import {
+  Users, Globe, Shield, ArrowLeft, Target, Trophy
+} from 'lucide-react';
 import LanguageSelection from './LanguageSelection';
 import DifficultySelection from './DifficultySelection';
 import LiveDebateRoom from './LiveDebateRoom';
@@ -33,7 +36,10 @@ interface LiveDebateSelectionProps {
   onBack: () => void;
 }
 
-const LiveDebateSelection = ({ onFormatSelect, onBack }: LiveDebateSelectionProps) => {
+const LiveDebateSelection = ({
+  onFormatSelect,
+  onBack,
+}: LiveDebateSelectionProps) => {
   const [currentStep, setCurrentStep] = useState<'format' | 'language' | 'difficulty' | 'room'>('format');
   const [selectedFormat, setSelectedFormat] = useState<'1v1' | '3v3' | null>(null);
   const [selectedLanguage, setSelectedLanguage] = useState<string>('');
@@ -50,15 +56,16 @@ const LiveDebateSelection = ({ onFormatSelect, onBack }: LiveDebateSelectionProp
     setCurrentStep('difficulty');
   };
 
-  const handleDifficultySelect = (difficulty: 'Easy' | 'Medium' | 'Hard', theme: string) => {
+  const handleDifficultySelect = (
+    difficulty: 'Easy' | 'Medium' | 'Hard',
+    theme: string
+  ) => {
     setSelectedDifficulty(difficulty);
     setSelectedTheme(theme);
     setCurrentStep('room');
   };
 
   const handleStartDebate = (topic: Topic, opponent: OnlineUser) => {
-    // Here you would typically navigate to the actual debate room
-    console.log('Starting debate:', { topic, opponent, format: selectedFormat, language: selectedLanguage });
     onFormatSelect(selectedFormat!, selectedLanguage);
   };
 
@@ -97,7 +104,7 @@ const LiveDebateSelection = ({ onFormatSelect, onBack }: LiveDebateSelectionProp
 
   if (currentStep === 'language') {
     return (
-      <LanguageSelection 
+      <LanguageSelection
         onLanguageSelect={handleLanguageSelect}
         onBack={handleBackToFormats}
       />
@@ -119,15 +126,13 @@ const LiveDebateSelection = ({ onFormatSelect, onBack }: LiveDebateSelectionProp
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* 1v1 Format */}
-        <Card className="card-shadow-lg border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white hover:shadow-xl transition-all cursor-pointer">
+        <Card className="border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white hover:shadow-xl transition-all cursor-pointer">
           <CardHeader className="text-center">
             <div className="mx-auto bg-blue-500 p-4 rounded-full w-16 h-16 flex items-center justify-center mb-4">
               <Users className="h-8 w-8 text-white" />
             </div>
             <CardTitle className="text-2xl">1 vs 1 Debate</CardTitle>
-            <CardDescription className="text-lg">
-              Classic one-on-one debate format
-            </CardDescription>
+            <CardDescription className="text-lg">Classic one-on-one debate format</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-3">
@@ -161,25 +166,20 @@ const LiveDebateSelection = ({ onFormatSelect, onBack }: LiveDebateSelectionProp
                 </Badge>
               </div>
             </div>
-            <Button 
-              className="w-full mt-6" 
-              onClick={() => handleFormatSelect('1v1')}
-            >
+            <Button className="w-full mt-6" onClick={() => handleFormatSelect('1v1')}>
               Select 1v1 Format
             </Button>
           </CardContent>
         </Card>
 
         {/* 3v3 Format */}
-        <Card className="card-shadow-lg border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white hover:shadow-xl transition-all cursor-pointer">
+        <Card className="border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white hover:shadow-xl transition-all cursor-pointer">
           <CardHeader className="text-center">
             <div className="mx-auto bg-purple-500 p-4 rounded-full w-16 h-16 flex items-center justify-center mb-4">
               <Users className="h-8 w-8 text-white" />
             </div>
             <CardTitle className="text-2xl">3 vs 3 Debate</CardTitle>
-            <CardDescription className="text-lg">
-              Team-based debate format
-            </CardDescription>
+            <CardDescription className="text-lg">Team-based debate format</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-3">
@@ -213,8 +213,8 @@ const LiveDebateSelection = ({ onFormatSelect, onBack }: LiveDebateSelectionProp
                 </Badge>
               </div>
             </div>
-            <Button 
-              className="w-full mt-6 bg-purple-500 hover:bg-purple-600" 
+            <Button
+              className="w-full mt-6 bg-purple-500 hover:bg-purple-600"
               onClick={() => handleFormatSelect('3v3')}
             >
               Select 3v3 Format
@@ -223,8 +223,8 @@ const LiveDebateSelection = ({ onFormatSelect, onBack }: LiveDebateSelectionProp
         </Card>
       </div>
 
-      {/* AI Moderation Features */}
-      <Card className="card-shadow border-2 border-green-200 bg-gradient-to-br from-green-50 to-white">
+      {/* AI Moderation Section */}
+      <Card className="border-2 border-green-200 bg-gradient-to-br from-green-50 to-white">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Shield className="h-6 w-6 text-green-600" />
