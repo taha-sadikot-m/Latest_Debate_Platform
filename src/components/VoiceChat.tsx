@@ -1,96 +1,57 @@
-import React, { useState, useRef } from "react";
-import FloatingMicrophone from "./FloatingMicrophone";
-import { getDeepSeekResponse } from "../api/deepseek";
+
+import React, { useState } from 'react';
+import { getDeepSeekResponse } from '../api/deepseek';
 
 const VoiceChat = () => {
+  const [transcript, setTranscript] = useState('');
+  const [response, setResponse] = useState('');
   const [isRecording, setIsRecording] = useState(false);
-  const [isDeepSeekProcessing, setIsDeepSeekProcessing] = useState(false);
-  const [transcript, setTranscript] = useState("");
-  const [response, setResponse] = useState("");
-  const recognitionRef = useRef<any>(null);
 
   const startRecording = () => {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      alert("SpeechRecognition is not supported in your browser.");
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = "en-US";
+    const recognition = new (window.SpeechRecognition || (window as any).webkitSpeechRecognition)();
+    recognition.lang = 'en-US';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
-    recognitionRef.current = recognition;
+    setIsRecording(true);
 
-    recognition.onstart = () => {
-      setIsRecording(true);
-      setTranscript("");
-      setResponse("");
+    recognition.onresult = async (event: any) => {
+      const userInput = event.results[0][0].transcript;
+      setTranscript(userInput);
+      const reply = await getDeepSeekResponse(userInput);
+      setResponse(reply);
+      setIsRecording(false);
     };
 
     recognition.onerror = (event: any) => {
-      console.error("Speech recognition error:", event.error);
-      setIsRecording(false);
-    };
-
-    recognition.onresult = async (event: any) => {
-      const result = event.results[0][0].transcript;
-      setTranscript(result);
-      setIsRecording(false);
-      setIsDeepSeekProcessing(true);
-
-      try {
-        const reply = await getDeepSeekResponse(result);
-        setResponse(reply);
-      } catch (err) {
-        console.error("DeepSeek API error:", err);
-        setResponse("Failed to get response from DeepSeek.");
-      } finally {
-        setIsDeepSeekProcessing(false);
-      }
-    };
-
-    recognition.onend = () => {
+      console.error(event.error);
       setIsRecording(false);
     };
 
     recognition.start();
   };
 
-  const stopRecording = () => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-      setIsRecording(false);
-    }
-  };
-
   return (
-    <div className="relative min-h-screen p-4">
-      <div className="max-w-xl mx-auto pt-10">
-        <h2 className="text-xl font-bold mb-4">Live Conversation</h2>
+    <div className="flex flex-col gap-4 mt-4">
+      <button
+        onClick={startRecording}
+        className={`bg-purple-600 text-white px-6 py-2 rounded-full hover:bg-purple-700 transition ${
+          isRecording ? 'opacity-50 cursor-not-allowed' : ''
+        }`}
+        disabled={isRecording}
+      >
+        {isRecording ? 'Listening...' : '🎤 Start Speaking'}
+      </button>
 
-        <div className="mb-6">
-          <h3 className="text-lg font-semibold mb-1">You:</h3>
-          <div className="bg-gray-100 p-3 rounded-md min-h-[60px]">{transcript}</div>
-        </div>
-
-        <div className="mb-6">
-          <h3 className="text-lg font-semibold mb-1">Gabbar AI:</h3>
-          <div className="bg-yellow-100 p-3 rounded-md min-h-[60px]">{response}</div>
-        </div>
+      <div>
+        <h3 className="text-lg font-semibold">You:</h3>
+        <p className="bg-gray-100 p-3 rounded-md">{transcript}</p>
       </div>
 
-      <FloatingMicrophone
-        isRecording={isRecording}
-        onStartRecording={startRecording}
-        onStopRecording={stopRecording}
-        disabled={false}
-        isDeepSeekProcessing={isDeepSeekProcessing}
-        id="mic-button"
-      />
+      <div>
+        <h3 className="text-lg font-semibold">Gabbar AI:</h3>
+        <p className="bg-yellow-100 p-3 rounded-md">{response}</p>
+      </div>
     </div>
   );
 };
