@@ -1,4 +1,3 @@
-
 import { Button } from '@/components/ui/button';
 import { Mic, MicOff, Radio, Volume2, Brain } from 'lucide-react';
 
@@ -8,6 +7,7 @@ interface FloatingMicrophoneProps {
   onStopRecording: () => void;
   disabled?: boolean;
   isDeepSeekProcessing?: boolean;
+  id?: string;
 }
 
 const FloatingMicrophone = ({ 
@@ -15,7 +15,8 @@ const FloatingMicrophone = ({
   onStartRecording, 
   onStopRecording, 
   disabled = false,
-  isDeepSeekProcessing = false
+  isDeepSeekProcessing = false,
+  id
 }: FloatingMicrophoneProps) => {
   return (
     <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50">
@@ -33,6 +34,7 @@ const FloatingMicrophone = ({
 
         {/* Floating Action Button */}
         <Button
+          id={id}
           size="lg"
           disabled={disabled || isDeepSeekProcessing}
           onClick={isRecording ? onStopRecording : onStartRecording}

@@ -72,7 +72,6 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
     context: `Debate topic: ${topic}, User side: ${assignedSide}`
   });
 
-  // Initialize participants based on debate type
   useEffect(() => {
     if (debateType === 'ai' || debateType === '1v1') {
       setParticipants([
@@ -154,90 +153,115 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       p.id === 'user' ? { ...p, speaking: true } : p
     ));
 
-    // Simulate recording for 2-5 seconds
-    const recordingDuration = Math.random() * 3000 + 2000;
-    
-    setTimeout(() => {
+    // Use Web Speech API for actual speech recognition
+    try {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      
+      if (!SpeechRecognition) {
+        console.error('Speech recognition not supported');
+        // Fallback to simulation if not supported
+        setTimeout(() => {
+          handleStopRecording();
+        }, 3000);
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = language === 'hi' ? 'hi-IN' : 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onresult = async (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        
+        // Create user message with actual transcript
+        const userMessage: Message = {
+          id: Date.now().toString(),
+          type: 'user',
+          text: transcript,
+          timestamp: new Date(),
+          confidence: Math.floor(event.results[0][0].confidence * 100)
+        };
+
+        setMessages(prev => [userMessage, ...prev]);
+        handleStopRecording();
+
+        // Generate AI response based on debate type
+        if (debateType === 'ai') {
+          // Randomly choose between Gabbar AI and DeepSeek AI
+          const useDeepSeek = Math.random() > 0.5;
+          
+          if (useDeepSeek) {
+            // Use DeepSeek AI
+            const deepSeekResponse = await deepSeekAI.sendToDeepSeek(transcript);
+            
+            if (deepSeekResponse) {
+              const deepSeekMessage: Message = {
+                id: (Date.now() + 2).toString(),
+                type: 'deepseek-ai',
+                text: deepSeekResponse.reply,
+                timestamp: new Date(),
+                confidence: deepSeekResponse.confidence,
+                relevance: deepSeekResponse.relevance,
+                processingTime: deepSeekResponse.processingTime,
+                model: deepSeekResponse.model
+              };
+
+              setTimeout(() => {
+                setMessages(prev => [deepSeekMessage, ...prev]);
+              }, 1500);
+            }
+          } else {
+            // Use traditional Gabbar AI
+            setTimeout(() => {
+              const gabbarMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                type: 'gabbar-ai',
+                text: gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)],
+                timestamp: new Date()
+              };
+
+              setMessages(prev => [gabbarMessage, ...prev]);
+            }, 1500);
+          }
+        }
+
+        // Update scores based on speech
+        setScores(prev => ({
+          creativity: Math.min(100, prev.creativity + Math.floor(Math.random() * 10 - 2)),
+          fluency: Math.min(100, prev.fluency + Math.floor(Math.random() * 8 - 2)),
+          grammar: Math.min(100, prev.grammar + Math.floor(Math.random() * 6 - 1)),
+          confidence: Math.min(100, prev.confidence + Math.floor(Math.random() * 12 - 3)),
+          overall: 0
+        }));
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        handleStopRecording();
+      };
+
+      recognition.onend = () => {
+        handleStopRecording();
+      };
+
+      recognition.start();
+
+    } catch (error) {
+      console.error('Error starting speech recognition:', error);
       handleStopRecording();
-    }, recordingDuration);
+    }
   };
 
-  const handleStopRecording = async () => {
+  const handleStopRecording = () => {
     setIsRecording(false);
     
     // Update participant speaking status
     setParticipants(prev => prev.map(p => 
       p.id === 'user' ? { ...p, speaking: false } : p
     ));
-
-    // Simulate user message
-    const userTexts = [
-      "I believe renewable energy is crucial for our future because it addresses climate change while creating sustainable economic opportunities.",
-      "The transition to clean energy will create millions of jobs while reducing our carbon footprint significantly.",
-      "We must invest in solar and wind power infrastructure to ensure energy independence for our country."
-    ];
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      type: 'user',
-      text: userTexts[Math.floor(Math.random() * userTexts.length)],
-      timestamp: new Date(),
-      confidence: Math.floor(Math.random() * 20) + 80
-    };
-
-    setMessages(prev => [userMessage, ...prev]);
-
-    // Update scores based on speech
-    setScores(prev => ({
-      creativity: Math.min(100, prev.creativity + Math.floor(Math.random() * 10 - 2)),
-      fluency: Math.min(100, prev.fluency + Math.floor(Math.random() * 8 - 2)),
-      grammar: Math.min(100, prev.grammar + Math.floor(Math.random() * 6 - 1)),
-      confidence: Math.min(100, prev.confidence + Math.floor(Math.random() * 12 - 3)),
-      overall: 0
-    }));
-
-    // Generate AI response based on debate type
-    if (debateType === 'ai') {
-      // Randomly choose between Gabbar AI and DeepSeek AI
-      const useDeepSeek = Math.random() > 0.5;
-      
-      if (useDeepSeek) {
-        // Use DeepSeek AI
-        const deepSeekResponse = await deepSeekAI.sendToDeepSeek(userMessage.text);
-        
-        if (deepSeekResponse) {
-          const deepSeekMessage: Message = {
-            id: (Date.now() + 2).toString(),
-            type: 'deepseek-ai',
-            text: deepSeekResponse.reply,
-            timestamp: new Date(),
-            confidence: deepSeekResponse.confidence,
-            relevance: deepSeekResponse.relevance,
-            processingTime: deepSeekResponse.processingTime,
-            model: deepSeekResponse.model
-          };
-
-          setTimeout(() => {
-            setMessages(prev => [deepSeekMessage, ...prev]);
-          }, 1500);
-        }
-      } else {
-        // Use traditional Gabbar AI
-        setTimeout(() => {
-          const gabbarMessage: Message = {
-            id: (Date.now() + 1).toString(),
-            type: 'gabbar-ai',
-            text: gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)],
-            timestamp: new Date()
-          };
-
-          setMessages(prev => [gabbarMessage, ...prev]);
-        }, 1500);
-      }
-    }
   };
 
-  // Calculate overall score
   useEffect(() => {
     const overall = Math.round((scores.creativity + scores.fluency + scores.grammar + scores.confidence) / 4);
     setScores(prev => ({ ...prev, overall }));
@@ -254,7 +278,6 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-indigo-900">
-      {/* Header with Performance Metrics */}
       <div className="sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between mb-4">
@@ -365,6 +388,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
 
       {/* Floating Microphone Button */}
       <FloatingMicrophone
+        id="mic-button"
         isRecording={isRecording}
         onStartRecording={handleStartRecording}
         onStopRecording={handleStopRecording}
