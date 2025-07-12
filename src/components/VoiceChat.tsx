@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { getDeepSeekResponse } from '../api/deepseek';
 
@@ -14,7 +15,7 @@ const VoiceChat = () => {
 
     setIsRecording(true);
 
-    recognition.onresult = async (event: SpeechRecognitionEvent) => {
+    recognition.onresult = async (event: any) => {
       const userInput = event.results[0][0].transcript;
       setTranscript(userInput);
       const reply = await getDeepSeekResponse(userInput);
@@ -22,7 +23,7 @@ const VoiceChat = () => {
       setIsRecording(false);
     };
 
-    recognition.onerror = (event) => {
+    recognition.onerror = (event: any) => {
       console.error(event.error);
       setIsRecording(false);
     };
