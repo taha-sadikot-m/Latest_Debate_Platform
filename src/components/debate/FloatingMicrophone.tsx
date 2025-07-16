@@ -1,6 +1,5 @@
-
 import { Button } from '@/components/ui/button';
-import { Mic, MicOff, Radio, Volume2, Brain } from 'lucide-react';
+import { Mic, MicOff, Radio, Brain } from 'lucide-react';
 
 interface FloatingMicrophoneProps {
   isRecording: boolean;
@@ -10,15 +9,20 @@ interface FloatingMicrophoneProps {
   isDeepSeekProcessing?: boolean;
 }
 
-const FloatingMicrophone = ({ 
-  isRecording, 
-  onStartRecording, 
-  onStopRecording, 
+const FloatingMicrophone = ({
+  isRecording,
+  onStartRecording,
+  onStopRecording,
   disabled = false,
-  isDeepSeekProcessing = false
+  isDeepSeekProcessing = false,
 }: FloatingMicrophoneProps) => {
+  const handleClick = () => {
+    if (disabled || isDeepSeekProcessing) return;
+    isRecording ? onStopRecording() : onStartRecording();
+  };
+
   return (
-    <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50">
+    <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-[9999]">
       <div className="relative">
         {/* DeepSeek Processing Indicator */}
         {isDeepSeekProcessing && (
@@ -35,10 +39,10 @@ const FloatingMicrophone = ({
         <Button
           size="lg"
           disabled={disabled || isDeepSeekProcessing}
-          onClick={isRecording ? onStopRecording : onStartRecording}
+          onClick={handleClick}
           className={`w-16 h-16 rounded-full shadow-2xl transition-all duration-300 ${
-            isRecording 
-              ? 'bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 animate-pulse scale-110 shadow-red-500/50' 
+            isRecording
+              ? 'bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 animate-pulse scale-110 shadow-red-500/50'
               : disabled || isDeepSeekProcessing
               ? 'bg-gray-400 cursor-not-allowed shadow-gray-400/30'
               : 'bg-gradient-to-br from-indigo-500 via-purple-500 to-indigo-600 hover:from-indigo-600 hover:via-purple-600 hover:to-indigo-700 hover:scale-105 shadow-indigo-500/30'
@@ -53,12 +57,12 @@ const FloatingMicrophone = ({
 
         {/* Recording Animation Ring */}
         {isRecording && (
-          <div className="absolute inset-0 rounded-full border-4 border-red-400 animate-ping opacity-75"></div>
+          <div className="absolute inset-0 rounded-full border-4 border-red-400 animate-ping opacity-75 pointer-events-none"></div>
         )}
 
         {/* DeepSeek Processing Ring */}
         {isDeepSeekProcessing && (
-          <div className="absolute inset-0 rounded-full border-4 border-emerald-400 animate-spin opacity-75"></div>
+          <div className="absolute inset-0 rounded-full border-4 border-emerald-400 animate-spin opacity-75 pointer-events-none"></div>
         )}
 
         {/* Status Tooltip */}
@@ -82,7 +86,7 @@ const FloatingMicrophone = ({
 
         {/* Pulsing Glow Effect for Active State */}
         {!disabled && !isRecording && !isDeepSeekProcessing && (
-          <div className="absolute inset-0 rounded-full bg-gradient-to-br from-indigo-400 to-purple-400 opacity-20 animate-pulse"></div>
+          <div className="absolute inset-0 rounded-full bg-gradient-to-br from-indigo-400 to-purple-400 opacity-20 animate-pulse pointer-events-none"></div>
         )}
 
         {/* DeepSeek Ready Indicator */}
