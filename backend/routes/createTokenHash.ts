@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { generateTokenHash } from '../utils/generateTokenHash';
+import { generateTokenHash } from '../utils/generateTokenHash.js';
 
 /**
  * Route handler to create a secure token hash
