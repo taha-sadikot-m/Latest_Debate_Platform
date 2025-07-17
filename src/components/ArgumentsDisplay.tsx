@@ -1,7 +1,20 @@
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Brain, Lightbulb } from 'lucide-react';
-import { Topic } from '@/data/topics';
+
+interface Topic {
+  id: string;
+  title: string;
+  description: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  category: string;
+  timeEstimate: string;
+  theme: string;
+  aiArguments: {
+    pro: string[];
+    con: string[];
+  };
+}
 
 interface ArgumentsDisplayProps {
   topic: Topic;
@@ -18,7 +31,7 @@ const ArgumentsDisplay = ({ topic }: ArgumentsDisplayProps) => {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {topic.aiArguments.pro.map((argument, index) => (
+          {topic.aiArguments.pro.map((argument: string, index: number) => (
             <div key={index} className="bg-green-50 p-3 rounded-lg">
               <p className="text-green-800 text-sm">{argument}</p>
             </div>
@@ -34,7 +47,7 @@ const ArgumentsDisplay = ({ topic }: ArgumentsDisplayProps) => {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {topic.aiArguments.con.map((argument, index) => (
+          {topic.aiArguments.con.map((argument: string, index: number) => (
             <div key={index} className="bg-red-50 p-3 rounded-lg">
               <p className="text-red-800 text-sm">{argument}</p>
             </div>
