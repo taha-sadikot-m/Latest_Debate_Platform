@@ -1,3 +1,4 @@
+
 export const getDeepSeekResponse = async (prompt: string): Promise<string> => {
   const res = await fetch('http://localhost:3001/api/deepseek', {
     method: 'POST',
@@ -7,6 +8,6 @@ export const getDeepSeekResponse = async (prompt: string): Promise<string> => {
     body: JSON.stringify({ prompt }),
   });
 
-  const data = await res.json();
+  const data = await res.json() as { reply: string };
   return data.reply;
 };
