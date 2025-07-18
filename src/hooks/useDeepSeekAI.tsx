@@ -24,10 +24,10 @@ export const useDeepSeekAI = ({ topic, context }: UseDeepSeekAIProps = {}) => {
     setError(null);
 
     try {
-      const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook-test/deepseekapihandler', {
+      const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook/deepseekapihandler', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'text/plain',
         },
         body: JSON.stringify({
           speechText: message,
