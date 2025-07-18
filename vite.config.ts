@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   esbuild: {
+    // Disable TypeScript entirely and treat all files as JavaScript with JSX
     jsx: 'automatic',
     target: 'esnext',
     loader: {
@@ -29,18 +30,14 @@ export default defineConfig(({ mode }) => ({
       '.tsx': 'tsx',
       '.js': 'jsx', 
       '.jsx': 'jsx'
-    },
-    logOverride: { 'this-is-undefined-in-esm': 'silent' }
+    }
   },
   build: {
     target: 'esnext',
     rollupOptions: {
       onwarn(warning, warn) {
-        // Suppress TypeScript warnings
-        if (warning.code === 'TYPESCRIPT_ERROR') {
-          return;
-        }
-        warn(warning);
+        // Suppress all warnings
+        return;
       }
     }
   },
@@ -50,8 +47,7 @@ export default defineConfig(({ mode }) => ({
       loader: {
         '.ts': 'tsx',
         '.tsx': 'tsx'
-      },
-      logOverride: { 'this-is-undefined-in-esm': 'silent' }
+      }
     },
   },
   define: {

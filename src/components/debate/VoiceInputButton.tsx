@@ -1,5 +1,4 @@
 
-// @ts-nocheck
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Mic, MicOff, Radio, Volume2 } from 'lucide-react';

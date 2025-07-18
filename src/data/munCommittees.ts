@@ -1,5 +1,4 @@
 
-// @ts-nocheck
 export interface MunCommittee {
   id: string;
   name: string;

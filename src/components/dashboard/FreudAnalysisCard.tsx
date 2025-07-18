@@ -1,6 +1,4 @@
 
-// @ts-nocheck
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Brain } from 'lucide-react';

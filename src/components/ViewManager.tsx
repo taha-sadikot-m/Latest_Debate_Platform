@@ -1,6 +1,4 @@
 
-// @ts-nocheck
-
 import DashboardView from '@/components/views/DashboardView';
 import MunModeView from '@/components/views/MunModeView';
 import DebateFlowViews from '@/components/views/DebateFlowViews';
