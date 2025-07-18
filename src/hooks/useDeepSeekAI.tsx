@@ -27,7 +27,7 @@ export const useDeepSeekAI = ({ topic, context }: UseDeepSeekAIProps = {}) => {
       const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook/deepseekapihandler', {
         method: 'POST',
         headers: {
-          'Content-Type': 'text/plain',
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           speechText: message,

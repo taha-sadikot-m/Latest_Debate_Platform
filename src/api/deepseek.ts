@@ -3,7 +3,7 @@ export const getDeepSeekResponse = async (prompt: string): Promise<string> => {
     const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook/deepseekapihandler', {
       method: 'POST',
       headers: {
-        'Content-Type': 'text/plain' // ✅ Avoids preflight
+        'Content-Type': 'application/json' // ✅ Avoids preflight
       },
       body: JSON.stringify({ speechText: prompt }) // ✅ Send as raw string
     });
