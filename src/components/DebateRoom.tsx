@@ -136,15 +136,6 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       ]);
     }
   }, [debateType]);
-
-  const gabbarResponses = [
-    "That's an interesting perspective, but I disagree. Let me present the counter-argument.",
-    "Your logic has some flaws. Here's why that approach won't work in practice.",
-    "I've analyzed thousands of debates, and this strategy rarely succeeds. Here's a better approach.",
-    "Strong opening, but you're missing the key economic implications of this policy.",
-    "That's a compelling argument! However, consider the long-term consequences you haven't addressed."
-  ];
-
   const handleStartRecording = async () => {
     setIsRecording(true);
     
