@@ -1,6 +1,6 @@
 export const getDeepSeekResponse = async (prompt: string): Promise<string> => {
   try {
-    const response = await fetch('https://your-n8n-domain.com/webhook/deepseek-ai', {
+    const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook-test/deepseekapihandler', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
