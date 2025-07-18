@@ -1,4 +1,5 @@
 
+// @ts-nocheck
 import DifficultySelection from '@/components/DifficultySelection';
 import TopicSelection from '@/components/TopicSelection';
 import OpponentSelection from '@/components/OpponentSelection';

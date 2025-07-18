@@ -1,7 +1,5 @@
-
 // @ts-nocheck
 import React from 'react';
-import { Button } from '@/components/ui/button';
 
 interface Topic {
   id: string;
@@ -25,43 +23,32 @@ interface OpponentSelectionProps {
 
 const OpponentSelection = ({ topic, onOpponentSelect, onBack }: OpponentSelectionProps) => {
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-8">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">Choose Your Opponent</h1>
-        <p className="text-gray-600">Topic: {topic.title}</p>
+    <div className="p-6">
+      <h1 className="text-2xl font-bold mb-4">Select Opponent</h1>
+      <p className="mb-4">Topic: {topic.title}</p>
+      <div className="space-y-4">
+        <button 
+          onClick={() => onOpponentSelect('ai')}
+          className="block w-full p-4 bg-blue-500 text-white rounded"
+        >
+          Debate AI
+        </button>
+        <button 
+          onClick={() => onOpponentSelect('1v1')}
+          className="block w-full p-4 bg-green-500 text-white rounded"
+        >
+          1v1 Human
+        </button>
+        <button 
+          onClick={() => onOpponentSelect('mun')}
+          className="block w-full p-4 bg-purple-500 text-white rounded"
+        >
+          MUN Session
+        </button>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6 text-center">
-          <h3 className="text-xl font-bold text-blue-800 mb-4">🤖 AI Opponent</h3>
-          <p className="text-blue-600 mb-4">Debate against our advanced AI</p>
-          <Button onClick={() => onOpponentSelect('ai')} className="w-full">
-            Challenge AI
-          </Button>
-        </div>
-
-        <div className="bg-green-50 border-2 border-green-200 rounded-lg p-6 text-center">
-          <h3 className="text-xl font-bold text-green-800 mb-4">👥 Human 1v1</h3>
-          <p className="text-green-600 mb-4">Debate against another person</p>
-          <Button onClick={() => onOpponentSelect('1v1')} className="w-full">
-            Find Opponent
-          </Button>
-        </div>
-
-        <div className="bg-purple-50 border-2 border-purple-200 rounded-lg p-6 text-center">
-          <h3 className="text-xl font-bold text-purple-800 mb-4">🌍 MUN Mode</h3>
-          <p className="text-purple-600 mb-4">Model United Nations</p>
-          <Button onClick={() => onOpponentSelect('mun')} className="w-full">
-            Join MUN
-          </Button>
-        </div>
-      </div>
-
-      <div className="text-center">
-        <Button variant="outline" onClick={onBack}>
-          Back to Topics
-        </Button>
-      </div>
+      <button onClick={onBack} className="mt-4 p-2 bg-gray-500 text-white rounded">
+        Back
+      </button>
     </div>
   );
 };

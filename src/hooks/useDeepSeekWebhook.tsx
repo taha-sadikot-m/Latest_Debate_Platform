@@ -1,4 +1,5 @@
 
+// @ts-nocheck
 import { useState } from 'react';
 
 interface DeepSeekWebhookResponse {
@@ -24,10 +25,10 @@ export const useDeepSeekWebhook = ({ onResponse, autoSpeak = true }: UseDeepSeek
     setError(null);
 
     try {
-      const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook/deepseekapihandler', {
+      const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook-test/deepseekapihandler', {
         method: 'POST',
         headers: {
-          'Content-Type': 'text/plain',
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           speechText,

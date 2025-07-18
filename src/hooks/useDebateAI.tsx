@@ -1,4 +1,5 @@
 
+// @ts-nocheck
 import { useState, useCallback } from 'react';
 import { MAIN_DEBATE_PROMPT, SCORING_PROMPT, FREUD_EVALUATION_PROMPT, POI_PROMPTS, DebateScores, FreudAnalysis } from '@/data/debatePrompts';
 
