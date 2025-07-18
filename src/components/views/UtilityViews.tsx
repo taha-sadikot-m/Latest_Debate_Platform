@@ -1,5 +1,4 @@
 
-// @ts-nocheck
 import { Button } from '@/components/ui/button';
 import LiveDebateSelection from '@/components/LiveDebateSelection';
 import CreateCommittee from '@/components/CreateCommittee';
