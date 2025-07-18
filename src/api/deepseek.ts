@@ -3,14 +3,14 @@ export const getDeepSeekResponse = async (prompt: string): Promise<string> => {
     const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook/deepseekapihandler', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'text/plain' // ✅ Avoids preflight
       },
-      body: JSON.stringify({ speechText: prompt })  // ✅ Corrected field name
+      body: JSON.stringify({ speechText: prompt }) // ✅ Send as raw string
     });
 
     const result: any = await response.json();
 
-    // Adjust based on your actual webhook output
+    // ✅ Adjust this based on n8n's output structure
     return result.data?.reply || result.reply || 'No response from DeepSeek';
   } catch (error) {
     console.error('Error calling DeepSeek via n8n:', error);
