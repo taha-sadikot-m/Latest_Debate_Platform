@@ -20,7 +20,7 @@ interface DebateRoomProps {
 
 interface Message {
   id: string;
-  type: 'user' | 'gabbar-ai' | 'deepseek-ai' | 'system';
+  type: 'user' | 'deepseek-ai' | 'system';
   text: string;
   timestamp: Date;
   confidence?: number;
@@ -180,7 +180,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
         // Generate AI response based on debate type
         if (debateType === 'ai') {
           // Randomly choose between Gabbar AI and DeepSeek AI
-          const useDeepSeek = Math.random() > 0.5;
+          const useDeepSeek = Math.1();
           
           if (useDeepSeek) {
             // Use DeepSeek AI
@@ -204,18 +204,6 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
             }
           } else {
             // Use traditional Gabbar AI
-            setTimeout(() => {
-              const gabbarMessage: Message = {
-                id: (Date.now() + 1).toString(),
-                type: 'gabbar-ai',
-                text: gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)],
-                timestamp: new Date()
-              };
-
-              setMessages(prev => [gabbarMessage, ...prev]);
-            }, 1500);
-          }
-        }
 
         // Update scores based on speech
         setScores(prev => ({
