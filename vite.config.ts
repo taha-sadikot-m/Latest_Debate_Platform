@@ -30,6 +30,9 @@ export default defineConfig(({ mode }) => ({
     },
     sourcemap: false,
     minify: 'esbuild',
+    commonjsOptions: {
+      transformMixedEsModules: true
+    }
   },
   optimizeDeps: {
     esbuildOptions: {
@@ -44,5 +47,6 @@ export default defineConfig(({ mode }) => ({
     logOverride: { 'this-is-undefined-in-esm': 'silent' },
     target: 'esnext',
     format: 'esm',
+    ignoreAnnotations: true,
   },
 }))

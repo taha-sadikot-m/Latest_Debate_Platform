@@ -58,10 +58,25 @@ export const useDeepSeekWebhook = ({ onResponse, autoSpeak = true }: UseDeepSeek
 
       // Auto-speak the response if enabled
       if (autoSpeak && 'speechSynthesis' in window) {
+        // Cancel any ongoing speech first
+        window.speechSynthesis.cancel();
+        
         const utterance = new SpeechSynthesisUtterance(aiResponse.reply);
         utterance.rate = 0.9;
         utterance.pitch = 1.0;
         utterance.volume = 0.8;
+        
+        // Set a more natural voice if available
+        const voices = window.speechSynthesis.getVoices();
+        const preferredVoice = voices.find(voice => 
+          voice.name.includes('Natural') || 
+          voice.name.includes('Enhanced') ||
+          voice.lang.startsWith('en-')
+        );
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
+        }
+        
         window.speechSynthesis.speak(utterance);
       }
 
