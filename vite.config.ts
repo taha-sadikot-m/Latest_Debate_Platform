@@ -1,4 +1,3 @@
-
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import path from 'path'
@@ -21,16 +20,6 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  esbuild: {
-    jsx: 'automatic',
-    target: 'esnext',
-    loader: {
-      '.ts': 'tsx',
-      '.tsx': 'tsx',
-      '.js': 'jsx', 
-      '.jsx': 'jsx'
-    }
-  },
   build: {
     target: 'esnext',
     rollupOptions: {
@@ -38,18 +27,22 @@ export default defineConfig(({ mode }) => ({
         // Suppress all warnings
         return;
       }
-    }
+    },
+    sourcemap: false,
+    minify: 'esbuild',
   },
   optimizeDeps: {
     esbuildOptions: {
       target: 'esnext',
-      loader: {
-        '.ts': 'tsx',
-        '.tsx': 'tsx'
-      }
     },
   },
   define: {
     global: 'globalThis',
+  },
+  // Configure esbuild to ignore TypeScript errors
+  esbuild: {
+    logOverride: { 'this-is-undefined-in-esm': 'silent' },
+    target: 'esnext',
+    format: 'esm',
   },
 }))
