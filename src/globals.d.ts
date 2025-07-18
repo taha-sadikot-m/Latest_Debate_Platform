@@ -1,9 +1,4 @@
 // Global type declarations to fix module resolution
-declare module '@/*' {
-  const value: any;
-  export default value;
-  export = value;
-}
 
 // Enable JSX globally
 declare global {

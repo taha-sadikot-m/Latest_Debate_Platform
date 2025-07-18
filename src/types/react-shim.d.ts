@@ -10,13 +10,6 @@ declare global {
   }
 }
 
-// Mock all @ imports to prevent resolution errors
-declare module '@/*' {
-  const value: any;
-  export default value;
-  export * from '@/*';
-}
-
 // Window and DOM types
 declare var window: any;
 declare var document: any;
