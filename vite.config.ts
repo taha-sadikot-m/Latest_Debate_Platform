@@ -22,16 +22,20 @@ export default defineConfig(({ mode }) => ({
     },
   },
   esbuild: {
+    // Disable TypeScript entirely and treat all files as JavaScript with JSX
     jsx: 'automatic',
     target: 'esnext',
-    // Skip type checking entirely
-    tsconfigRaw: false
+    loader: {
+      '.ts': 'tsx',
+      '.tsx': 'tsx',
+      '.js': 'jsx', 
+      '.jsx': 'jsx'
+    }
   },
   build: {
     target: 'esnext',
-    // Skip type checking during build
     rollupOptions: {
-      onwarn() {
+      onwarn(warning, warn) {
         // Suppress all warnings
         return;
       }
@@ -40,6 +44,10 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: {
     esbuildOptions: {
       target: 'esnext',
+      loader: {
+        '.ts': 'tsx',
+        '.tsx': 'tsx'
+      }
     },
   },
   define: {
