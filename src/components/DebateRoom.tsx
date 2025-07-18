@@ -180,31 +180,24 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
 
         // Generate AI response based on debate type
         if (debateType === 'ai') {
-          // Randomly choose between Gabbar AI and DeepSeek AI
-          const useDeepSeek = Math.random() > 0.5;
+          // Use only DeepSeek AI
+          const deepSeekResponse = await deepSeekAI.sendToDeepSeek(transcript);
           
-          if (useDeepSeek) {
-            // Use DeepSeek AI
-            const deepSeekResponse = await deepSeekAI.sendToDeepSeek(transcript);
-            
-            if (deepSeekResponse) {
-              const deepSeekMessage: Message = {
-                id: (Date.now() + 2).toString(),
-                type: 'deepseek-ai',
-                text: deepSeekResponse.reply,
-                timestamp: new Date(),
-                confidence: deepSeekResponse.confidence,
-                relevance: deepSeekResponse.relevance,
-                processingTime: deepSeekResponse.processingTime,
-                model: deepSeekResponse.model
-              };
+          if (deepSeekResponse) {
+            const deepSeekMessage: Message = {
+              id: (Date.now() + 2).toString(),
+              type: 'deepseek-ai',
+              text: deepSeekResponse.reply,
+              timestamp: new Date(),
+              confidence: deepSeekResponse.confidence,
+              relevance: deepSeekResponse.relevance,
+              processingTime: deepSeekResponse.processingTime,
+              model: deepSeekResponse.model
+            };
 
-              setTimeout(() => {
-                setMessages(prev => [deepSeekMessage, ...prev]);
-              }, 1500);
-            }
-          } else {
-            // Use traditional Gabbar AI - implement if needed
+            setTimeout(() => {
+              setMessages(prev => [deepSeekMessage, ...prev]);
+            }, 1500);
           }
         }
 
