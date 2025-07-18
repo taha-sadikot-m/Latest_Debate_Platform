@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Mic, MicOff, MessageSquare, Bot, User, Loader2 } from 'lucide-react';
+import { getDeepSeekResponse } from '@/api/deepseek';
 
 interface Message {
   id: string;
@@ -65,10 +66,21 @@ const VoiceChatBot = ({
 
       setMessages(prev => [userMessage, ...prev.slice(0, 2)]);
 
-      // Get bot response
-      const botResponseText = onBotResponse 
-        ? await onBotResponse(userText)
-        : gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)];
+      // Get bot response using DeepSeek API
+      let botResponseText: string;
+      if (onBotResponse) {
+        botResponseText = await onBotResponse(userText);
+      } else {
+        // Use the actual DeepSeek API integration
+        try {
+          const deepSeekPrompt = `You are Gabbar Singh, a fierce and confident debate opponent. Respond to this user message in a mix of Hindi and English, maintaining Gabbar's intimidating yet engaging personality: "${userText}"`;
+          botResponseText = await getDeepSeekResponse(deepSeekPrompt);
+        } catch (error) {
+          console.error('DeepSeek API error:', error);
+          // Fallback to placeholder responses only if API fails
+          botResponseText = gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)];
+        }
+      }
 
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),

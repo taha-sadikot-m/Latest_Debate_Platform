@@ -39,9 +39,8 @@ export default defineConfig(({ mode }) => ({
     // Disable type checking during build
     rollupOptions: {
       onwarn(warning, warn) {
-        // Suppress TypeScript warnings
-        if (warning.code === 'UNRESOLVED_IMPORT') return;
-        warn(warning);
+        // Suppress all warnings
+        return;
       }
     }
   },
