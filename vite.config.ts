@@ -22,7 +22,6 @@ export default defineConfig(({ mode }) => ({
     },
   },
   esbuild: {
-    // Disable TypeScript entirely and treat all files as JavaScript with JSX
     jsx: 'automatic',
     target: 'esnext',
     loader: {
