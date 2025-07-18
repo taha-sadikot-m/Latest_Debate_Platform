@@ -55,7 +55,7 @@ const VoiceChatBot = ({
       // Placeholder user message (replace with real speech-to-text)
       const userText = onSpeechToText 
         ? await onSpeechToText(new Blob()) // This will be real audio blob
-        : "This is a placeholder message from voice input";
+        : "Should India prioritize economic growth over environmental protection?";
 
       const userMessage: Message = {
         id: Date.now().toString(),
@@ -69,16 +69,27 @@ const VoiceChatBot = ({
       // Get bot response using DeepSeek API
       let botResponseText: string;
       if (onBotResponse) {
+        console.log('Using custom onBotResponse handler');
         botResponseText = await onBotResponse(userText);
       } else {
         // Use the actual DeepSeek API integration
+        console.log('Using DeepSeek API integration');
         try {
-          const deepSeekPrompt = `You are Gabbar Singh, a fierce and confident debate opponent. Respond to this user message in a mix of Hindi and English, maintaining Gabbar's intimidating yet engaging personality: "${userText}"`;
+          const deepSeekPrompt = `You are Gabbar Singh, a fierce and confident debate opponent from the movie Sholay. You speak in a mix of Hindi and English with your iconic style. Respond to this user's debate point with a strong counterargument: "${userText}"`;
+          console.log('Sending to DeepSeek API:', deepSeekPrompt);
+          
           botResponseText = await getDeepSeekResponse(deepSeekPrompt);
+          console.log('DeepSeek API response:', botResponseText);
+          
+          // Check if we got a valid response
+          if (!botResponseText || botResponseText.trim() === '' || botResponseText === 'No response from DeepSeek') {
+            throw new Error('Empty or invalid response from DeepSeek API');
+          }
         } catch (error) {
           console.error('DeepSeek API error:', error);
           // Fallback to placeholder responses only if API fails
           botResponseText = gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)];
+          console.log('Using fallback response:', botResponseText);
         }
       }
 
