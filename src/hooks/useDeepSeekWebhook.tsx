@@ -1,5 +1,4 @@
 
-// @ts-nocheck
 import { useState } from 'react';
 
 interface DeepSeekWebhookResponse {

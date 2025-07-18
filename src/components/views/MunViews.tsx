@@ -1,5 +1,4 @@
 
-// @ts-nocheck
 import MunCommitteeSelection from '@/components/MunCommitteeSelection';
 import MunArena from '@/components/MunArena';
 import ProcedureSelection from '@/components/ProcedureSelection';
