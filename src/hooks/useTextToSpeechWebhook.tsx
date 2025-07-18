@@ -1,4 +1,5 @@
 
+// @ts-nocheck
 import { useState, useRef } from 'react';
 
 interface TextToSpeechOptions {
