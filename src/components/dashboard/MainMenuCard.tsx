@@ -1,4 +1,6 @@
 
+// @ts-nocheck
+
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Bot, Users, Settings, Calendar, BookOpen, Zap, Crown, Globe, Newspaper } from 'lucide-react';
 

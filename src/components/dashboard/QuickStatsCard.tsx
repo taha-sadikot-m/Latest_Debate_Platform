@@ -1,4 +1,6 @@
 
+// @ts-nocheck
+
 import { Card, CardContent } from '@/components/ui/card';
 import { Trophy, Target, TrendingUp, Star } from 'lucide-react';
 

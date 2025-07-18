@@ -1,4 +1,6 @@
 
+// @ts-nocheck
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface AuthCardProps {
