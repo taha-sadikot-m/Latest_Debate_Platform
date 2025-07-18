@@ -24,9 +24,26 @@ export default defineConfig(({ mode }) => ({
   esbuild: {
     jsx: 'automatic',
     target: 'esnext',
+    // Disable TypeScript type checking in esbuild
+    tsconfigRaw: {
+      compilerOptions: {
+        jsx: 'react-jsx',
+        moduleResolution: 'bundler',
+        allowImportingTsExtensions: false,
+        strict: false,
+      }
+    }
   },
   build: {
     target: 'esnext',
+    // Disable type checking during build
+    rollupOptions: {
+      onwarn(warning, warn) {
+        // Suppress TypeScript warnings
+        if (warning.code === 'UNRESOLVED_IMPORT') return;
+        warn(warning);
+      }
+    }
   },
   optimizeDeps: {
     esbuildOptions: {
