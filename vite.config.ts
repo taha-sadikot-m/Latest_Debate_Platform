@@ -48,5 +48,6 @@ export default defineConfig(({ mode }) => ({
     target: 'esnext',
     format: 'esm',
     ignoreAnnotations: true,
+    exclude: ['**/*.ts', '**/*.tsx'],
   },
 }))
