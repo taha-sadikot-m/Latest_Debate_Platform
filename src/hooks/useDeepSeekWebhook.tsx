@@ -1,4 +1,3 @@
-
 // @ts-nocheck
 import { useState } from 'react';
 import { useAutoTextToSpeech } from './useAutoTextToSpeech';
@@ -20,8 +19,7 @@ interface UseDeepSeekWebhookProps {
 export const useDeepSeekWebhook = ({ onResponse, autoSpeak = true }: UseDeepSeekWebhookProps = {}) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
-  // Use the enhanced auto TTS hook
+
   const { speakText } = useAutoTextToSpeech({
     enabled: autoSpeak,
     rate: 0.9,
@@ -51,26 +49,28 @@ export const useDeepSeekWebhook = ({ onResponse, autoSpeak = true }: UseDeepSeek
       }
 
       const result = await response.json();
-      
-      // Transform n8n response to match expected format
-      const aiResponse: DeepSeekWebhookResponse = {
-        reply: result.data?.reply || result.reply || 'No response from DeepSeek',
-        confidence: result.data?.confidence || Math.floor(Math.random() * 20) + 80,
-        relevance: result.data?.relevance || 'high',
-        model: result.data?.model || 'deepseek-chat',
-        timestamp: result.data?.timestamp || new Date().toISOString(),
-        processingTime: result.data?.processingTime || Math.floor(Math.random() * 500) + 200
-      };
-      
-      // Trigger callback if provided
-      if (onResponse) {
-        onResponse(aiResponse);
+
+      // Ensure reply is parsed from nested object (if needed)
+      let reply = result?.reply || result?.data?.reply || '';
+      let model = result?.model || result?.data?.model || 'deepseek-chat';
+      let timestamp = result?.timestamp || new Date().toISOString();
+
+      // If reply is missing but a DeepSeek-style message object exists
+      if (!reply && result?.choices?.[0]?.message?.content) {
+        reply = result.choices[0].message.content;
       }
 
-      // Auto-speak the response using enhanced TTS hook
-      if (autoSpeak) {
-        speakText(aiResponse.reply);
-      }
+      const aiResponse: DeepSeekWebhookResponse = {
+        reply: reply || 'No response from DeepSeek.',
+        confidence: result.confidence || Math.floor(Math.random() * 20) + 80,
+        relevance: result.relevance || 'high',
+        model,
+        timestamp,
+        processingTime: result.processingTime || Math.floor(Math.random() * 500) + 200
+      };
+
+      if (onResponse) onResponse(aiResponse);
+      if (autoSpeak && aiResponse.reply) speakText(aiResponse.reply);
 
       return aiResponse;
 
