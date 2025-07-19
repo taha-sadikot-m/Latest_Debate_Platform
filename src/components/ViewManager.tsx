@@ -33,6 +33,14 @@ interface ViewManagerProps {
   selectedProcedureType: 'UNA-USA' | 'Indian Parliamentary' | null;
   selectedLanguage: string;
   selectedDebateFormat: '1v1' | '3v3';
+  instantDebateConfig: {
+    topic: string;
+    userPosition: 'for' | 'against';
+    firstSpeaker: 'user' | 'ai';
+    difficulty?: 'easy' | 'medium' | 'hard';
+    category?: string;
+    theme?: string;
+  } | null;
   handlers: {
     handleStartDebate: () => void;
     handleDebateLive: () => void;
@@ -55,6 +63,12 @@ interface ViewManagerProps {
     handleLiveDebateFormatSelect: (format: '1v1' | '3v3', language: string) => void;
     handlePublicSpeaking: () => void;
     handleDebatesHub: () => void;
+    handleHumanDebate: () => void;
+    handleDebateHistory: () => void;
+    handleInstantDebate: () => void;
+    handleInstantDebateStart: (config: any) => void;
+    handleInstantDebateBack: () => void;
+    handleInstantDebateComplete: (config: any, messages: any[]) => void;
   };
 }
 
@@ -71,6 +85,7 @@ const ViewManager = ({
   selectedProcedureType,
   selectedLanguage,
   selectedDebateFormat,
+  instantDebateConfig,
   handlers
 }: ViewManagerProps) => {
   const renderView = () => {
@@ -125,10 +140,15 @@ const ViewManager = ({
       case 'resources':
       case 'scores':
       case 'public-speaking':
+      case 'human-debate':
+      case 'debate-history':
+      case 'instant-debate-setup':
+      case 'instant-debate-room':
         return (
           <UtilityViews
             currentView={currentView}
             userTokens={userTokens}
+            instantDebateConfig={instantDebateConfig}
             handlers={handlers}
           />
         );

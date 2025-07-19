@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useAutoTextToSpeech } from './useAutoTextToSpeech';
 
 interface DeepSeekResponse {
   reply: string;
@@ -13,11 +14,27 @@ interface DeepSeekResponse {
 interface UseDeepSeekAIProps {
   topic?: string;
   context?: string;
+  autoSpeak?: boolean;
 }
 
-export const useDeepSeekAI = ({ topic, context }: UseDeepSeekAIProps = {}) => {
+export const useDeepSeekAI = ({ topic, context, autoSpeak = true }: UseDeepSeekAIProps = {}) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const autoSpeakRef = useRef(autoSpeak);
+
+  // Update the ref when autoSpeak prop changes
+  useEffect(() => {
+    autoSpeakRef.current = autoSpeak;
+    console.log('AutoSpeak updated:', autoSpeak);
+  }, [autoSpeak]);
+
+  const { speakText, isSupported, cancel } = useAutoTextToSpeech({
+    enabled: autoSpeak,
+    rate: 0.9,
+    pitch: 1.0,
+    volume: 0.8,
+    voiceType: 'natural'
+  });
 
   const sendToDeepSeek = async (message: string): Promise<DeepSeekResponse | null> => {
     setIsProcessing(true);
@@ -54,6 +71,12 @@ export const useDeepSeekAI = ({ topic, context }: UseDeepSeekAIProps = {}) => {
         timestamp: result.data?.timestamp || new Date().toISOString(),
         processingTime: result.data?.processingTime || Math.floor(Math.random() * 500) + 200
       };
+
+      // Automatically speak the AI response if TTS is enabled and supported
+      if (autoSpeakRef.current && isSupported && data.reply) {
+        console.log('Speaking AI response:', data.reply);
+        speakText(data.reply);
+      }
       
       return data;
 
@@ -67,9 +90,17 @@ export const useDeepSeekAI = ({ topic, context }: UseDeepSeekAIProps = {}) => {
     }
   };
 
+  const stopSpeaking = () => {
+    if (isSupported) {
+      cancel();
+    }
+  };
+
   return {
     sendToDeepSeek,
     isProcessing,
-    error
+    error,
+    isSupported,
+    stopSpeaking
   };
 };

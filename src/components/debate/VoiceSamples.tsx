@@ -1,150 +1,248 @@
 
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Volume2 } from 'lucide-react';
-
-interface VoiceSample {
-  name: string;
-  language: string;
-  style: string;
-  text: string;
-  voiceSettings: {
-    rate: number;
-    pitch: number;
-    volume: number;
-  };
-}
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Volume2, VolumeX, TestTube } from 'lucide-react';
+import { useAutoTextToSpeech } from '@/hooks/useAutoTextToSpeech';
 
 const VoiceSamples = () => {
-  const voiceSamples: VoiceSample[] = [
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [testText, setTestText] = useState('Hello! This is a test of the text-to-speech functionality. How are you today?');
+  
+  const { speakText, stopSpeaking, isSupported, availableVoices, bestVoice } = useAutoTextToSpeech({
+    enabled: true,
+    rate: 0.9,
+    pitch: 1.0,
+    volume: 0.8,
+    voiceType: 'natural'
+  });
+
+  const handleTestTTS = () => {
+    if (!isSupported) {
+      alert('Text-to-speech is not supported in this browser');
+      return;
+    }
+
+    if (isSpeaking) {
+      stopSpeaking();
+      setIsSpeaking(false);
+    } else {
+      setIsSpeaking(true);
+      
+      // Create a custom utterance to track speaking state
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(testText);
+        utterance.rate = 0.9;
+        utterance.pitch = 1.0;
+        utterance.volume = 0.8;
+        
+        if (bestVoice) {
+          utterance.voice = bestVoice;
+        }
+        
+        utterance.onstart = () => {
+          console.log('Test TTS started');
+        };
+        
+        utterance.onend = () => {
+          console.log('Test TTS ended');
+          setIsSpeaking(false);
+        };
+        
+        utterance.onerror = (event) => {
+          console.error('Test TTS error:', event.error);
+          setIsSpeaking(false);
+        };
+        
+        speechSynthesis.speak(utterance);
+      }
+    }
+  };
+
+  const voiceSamples = [
     {
-      name: "Donald Trump Style",
-      language: "English",
-      style: "Confident Political",
-      text: "Let me tell you, this renewable energy debate is huge, tremendous. We need to make America energy independent, and we need to do it fast. The best deals, the best technology - that's what we need.",
-      voiceSettings: { rate: 0.9, pitch: 0.8, volume: 0.9 }
+      id: 1,
+      title: "Welcome Speech",
+      text: "Welcome to DebateWorld AI! I'm excited to engage in a thoughtful discussion with you today.",
+      speaker: "AI Moderator",
+      accent: "British"
     },
     {
-      name: "Shashi Tharoor Style", 
-      language: "English",
-      style: "Eloquent Diplomatic",
-      text: "The inexorable march towards sustainable energy is not merely an environmental imperative, but a testament to human ingenuity and our collective responsibility towards posterity.",
-      voiceSettings: { rate: 0.85, pitch: 1.1, volume: 0.8 }
+      id: 2,
+      title: "Opening Statement",
+      text: "Ladies and gentlemen, today we will explore the fascinating topic of artificial intelligence in education.",
+      speaker: "AI Opponent",
+      accent: "Indian"
     },
     {
-      name: "Indian Parliamentary",
-      language: "Hindi",
-      style: "Formal Parliamentary",
-      text: "माननीय सभापति जी, नवीकरणीय ऊर्जा का प्रश्न केवल पर्यावरण का नहीं, बल्कि हमारे देश की आर्थिक स्वतंत्रता का भी है।",
-      voiceSettings: { rate: 0.8, pitch: 1.0, volume: 0.85 }
-    },
-    {
-      name: "French Diplomatic",
-      language: "French", 
-      style: "Diplomatic French",
-      text: "Mesdames et messieurs, la transition énergétique représente un défi majeur pour notre civilisation. Nous devons agir avec détermination et sagesse.",
-      voiceSettings: { rate: 0.85, pitch: 1.05, volume: 0.8 }
-    },
-    {
-      name: "Tamil Academic",
-      language: "Tamil",
-      style: "Academic Tamil",
-      text: "மதிப்பிற்குரிய நண்பர்களே, புதுப்பிக்கத்தக்க ஆற்றல் நமது எதிர்காலத்திற்கு மிகவும் முக்கியமானது. நாம் இதை தீவிரமாக கருத வேண்டும்.",
-      voiceSettings: { rate: 0.8, pitch: 1.0, volume: 0.85 }
+      id: 3,
+      title: "Rebuttal Example",
+      text: "While I understand your perspective, I must respectfully disagree with several points you've raised.",
+      speaker: "AI Opponent",
+      accent: "American"
     }
   ];
 
-  const playVoiceSample = (sample: VoiceSample) => {
+  const playSample = (text: string) => {
+    if (!isSupported) {
+      alert('Text-to-speech is not supported in this browser');
+      return;
+    }
+
+    // Cancel any ongoing speech
     if ('speechSynthesis' in window) {
       speechSynthesis.cancel();
-      
-      const utterance = new SpeechSynthesisUtterance(sample.text);
-      
-      // Find appropriate voice based on language
-      const voices = speechSynthesis.getVoices();
-      let selectedVoice = null;
-      
-      if (sample.language === 'English') {
-        if (sample.name.includes('Trump')) {
-          // Try to find American voice
-          selectedVoice = voices.find(voice => 
-            voice.lang.includes('en-US') && 
-            (voice.name.toLowerCase().includes('male') || voice.name.toLowerCase().includes('david'))
-          );
-        } else {
-          // Try to find British/Indian voice for Tharoor style
-          selectedVoice = voices.find(voice => 
-            voice.lang.includes('en-GB') || voice.lang.includes('en-IN')
-          );
-        }
-      } else if (sample.language === 'Hindi') {
-        selectedVoice = voices.find(voice => 
-          voice.lang.includes('hi') || voice.lang.includes('hi-IN')
-        );
-      } else if (sample.language === 'French') {
-        selectedVoice = voices.find(voice => 
-          voice.lang.includes('fr') || voice.lang.includes('fr-FR')
-        );
-      } else if (sample.language === 'Tamil') {
-        selectedVoice = voices.find(voice => 
-          voice.lang.includes('ta') || voice.lang.includes('ta-IN')
-        );
-      }
-      
-      if (selectedVoice) {
-        utterance.voice = selectedVoice;
-      }
-      
-      utterance.rate = sample.voiceSettings.rate;
-      utterance.pitch = sample.voiceSettings.pitch;
-      utterance.volume = sample.voiceSettings.volume;
-      
-      speechSynthesis.speak(utterance);
     }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    
+    // Try to find an Indian accent voice
+    const voices = speechSynthesis.getVoices();
+    const indianVoice = voices.find(voice => 
+      voice.lang.includes('en-IN') || 
+      voice.name.toLowerCase().includes('indian') ||
+      voice.name.toLowerCase().includes('ravi') ||
+      voice.name.toLowerCase().includes('aditi')
+    );
+    
+    if (indianVoice) {
+      utterance.voice = indianVoice;
+    } else {
+      // Fallback to a British accent
+      const fallbackVoice = voices.find(voice => 
+        voice.lang.includes('en-GB') || voice.lang.includes('en-AU')
+      );
+      if (fallbackVoice) {
+        utterance.voice = fallbackVoice;
+      }
+    }
+    
+    utterance.rate = 0.9;
+    utterance.pitch = 1.1;
+    utterance.volume = 0.8;
+    
+    speechSynthesis.speak(utterance);
   };
 
   return (
     <Card className="card-shadow">
       <CardHeader>
-        <CardTitle className="flex items-center space-x-2">
-          <Volume2 className="h-5 w-5 text-purple-600" />
-          <span>AI Voice Samples</span>
+        <CardTitle className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Volume2 className="h-5 w-5 text-blue-600" />
+            <span>Voice Samples & TTS Test</span>
+          </div>
+          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+            TTS Ready
+          </Badge>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-gray-600 mb-4">
-          Listen to different AI voice styles and languages that will be used during debates
-        </p>
-        
-        <div className="space-y-3">
-          {voiceSamples.map((sample, index) => (
-            <div key={index} className="p-3 bg-gray-50 rounded-lg">
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <h4 className="font-medium text-sm text-gray-900">{sample.name}</h4>
-                  <p className="text-xs text-gray-500">{sample.language} • {sample.style}</p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => playVoiceSample(sample)}
-                  className="text-purple-600 border-purple-300 hover:bg-purple-50"
-                >
-                  <Volume2 className="h-3 w-3 mr-1" />
-                  Play
-                </Button>
-              </div>
-              <p className="text-xs text-gray-600 italic">
-                "{sample.text.substring(0, 100)}..."
-              </p>
+      <CardContent className="space-y-6">
+        {/* TTS Test Section */}
+        <div className="bg-blue-50 p-4 rounded-lg">
+          <h4 className="font-semibold text-blue-900 mb-3 flex items-center">
+            <TestTube className="h-4 w-4 mr-2" />
+            Test Text-to-Speech
+          </h4>
+          <div className="space-y-3">
+            <textarea
+              value={testText}
+              onChange={(e) => setTestText(e.target.value)}
+              className="w-full p-2 border border-blue-200 rounded text-sm"
+              rows={3}
+              placeholder="Enter text to test TTS..."
+            />
+            <div className="flex items-center space-x-3">
+              <Button
+                onClick={handleTestTTS}
+                variant={isSpeaking ? "destructive" : "default"}
+                size="sm"
+                disabled={!isSupported}
+              >
+                {isSpeaking ? (
+                  <>
+                    <VolumeX className="h-4 w-4 mr-1" />
+                    Stop Test
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-4 w-4 mr-1" />
+                    Test TTS
+                  </>
+                )}
+              </Button>
+              {!isSupported && (
+                <span className="text-sm text-red-600">TTS not supported</span>
+              )}
+              {isSupported && (
+                <span className="text-sm text-green-600">
+                  TTS Supported • {availableVoices.length} voices available
+                </span>
+              )}
             </div>
-          ))}
+            {bestVoice && (
+              <div className="text-xs text-blue-700">
+                Selected voice: {bestVoice.name} ({bestVoice.lang})
+              </div>
+            )}
+          </div>
         </div>
-        
-        <div className="pt-3 border-t border-gray-200">
-          <p className="text-xs text-gray-500">
-            * Voice quality depends on your browser's text-to-speech capabilities. Some languages may not be available on all devices.
-          </p>
+
+        {/* Voice Samples */}
+        <div>
+          <h4 className="font-semibold text-gray-900 mb-3">Sample AI Responses</h4>
+          <div className="space-y-3">
+            {voiceSamples.map((sample) => (
+              <div key={sample.id} className="bg-gray-50 p-3 rounded-lg">
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <h5 className="font-medium text-gray-900">{sample.title}</h5>
+                    <p className="text-xs text-gray-600">
+                      {sample.speaker} • {sample.accent} accent
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => playSample(sample.text)}
+                    disabled={!isSupported}
+                  >
+                    <Volume2 className="h-3 w-3 mr-1" />
+                    Play
+                  </Button>
+                </div>
+                <p className="text-sm text-gray-700">{sample.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* TTS Status */}
+        <div className="bg-gray-50 p-3 rounded-lg">
+          <h4 className="font-semibold text-gray-900 mb-2">TTS Status</h4>
+          <div className="space-y-1 text-sm">
+            <div className="flex justify-between">
+              <span>Browser Support:</span>
+              <span className={isSupported ? 'text-green-600' : 'text-red-600'}>
+                {isSupported ? '✅ Supported' : '❌ Not Supported'}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Available Voices:</span>
+              <span className="text-blue-600">{availableVoices.length}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Selected Voice:</span>
+              <span className="text-gray-600">
+                {bestVoice ? `${bestVoice.name} (${bestVoice.lang})` : 'None'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-xs text-gray-500 text-center">
+          * Voice quality depends on your browser's text-to-speech capabilities. Some languages may not be available on all devices.
         </div>
       </CardContent>
     </Card>

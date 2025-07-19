@@ -18,6 +18,9 @@ interface StudentDashboardProps {
   onViewTokens: () => void;
   onPublicSpeaking: () => void;
   onDebatesHub: () => void;
+  onHumanDebate: () => void;
+  onDebateHistory: () => void;
+  onInstantDebate: () => void;
 }
 
 const StudentDashboard = ({ 
@@ -30,7 +33,10 @@ const StudentDashboard = ({
   onResources, 
   onViewTokens,
   onPublicSpeaking,
-  onDebatesHub
+  onDebatesHub,
+  onHumanDebate,
+  onDebateHistory,
+  onInstantDebate
 }: StudentDashboardProps) => {
   return (
     <div className="max-w-7xl mx-auto p-6 space-y-8">
@@ -69,7 +75,10 @@ const StudentDashboard = ({
         onViewEvents={onViewEvents}
         onResources={onResources}
         onPublicSpeaking={onPublicSpeaking}
-        onDebatesHub={onDebatesHub}
+              onDebatesHub={onDebatesHub}
+      onHumanDebate={onHumanDebate}
+      onDebateHistory={onDebateHistory}
+      onInstantDebate={onInstantDebate}
       />
 
       {/* Quick Tips Section */}

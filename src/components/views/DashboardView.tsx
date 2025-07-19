@@ -16,6 +16,9 @@ interface DashboardViewProps {
     handleViewTokens: () => void;
     handlePublicSpeaking: () => void;
     handleDebatesHub: () => void;
+    handleHumanDebate: () => void;
+    handleDebateHistory: () => void;
+    handleInstantDebate: () => void;
   };
 }
 
@@ -32,6 +35,9 @@ const DashboardView = ({ userRole, userTokens, handlers }: DashboardViewProps) =
       onViewTokens={handlers.handleViewTokens}
       onPublicSpeaking={handlers.handlePublicSpeaking}
       onDebatesHub={handlers.handleDebatesHub}
+      onHumanDebate={handlers.handleHumanDebate}
+      onDebateHistory={handlers.handleDebateHistory}
+      onInstantDebate={handlers.handleInstantDebate}
     />
   ) : (
     <TeacherDashboard />

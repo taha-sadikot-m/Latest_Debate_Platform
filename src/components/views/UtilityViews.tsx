@@ -7,17 +7,32 @@ import Resources from '@/components/Resources';
 import ScoresTokens from '@/components/ScoresTokens';
 import PublicSpeakingActivities from '@/components/PublicSpeakingActivities';
 import DebatesHub from '@/components/DebatesHub';
+import HumanDebateRoom from '@/components/HumanDebateRoom';
+import DebateHistoryViewer from '@/components/DebateHistoryViewer';
+import InstantDebateSetup from '@/components/InstantDebateSetup';
+import InstantDebateRoom from '@/components/InstantDebateRoom';
 
 interface UtilityViewsProps {
   currentView: string;
   userTokens: number;
+  instantDebateConfig: {
+    topic: string;
+    userPosition: 'for' | 'against';
+    firstSpeaker: 'user' | 'ai';
+    difficulty?: 'easy' | 'medium' | 'hard';
+    category?: string;
+    theme?: string;
+  } | null;
   handlers: {
     handleLiveDebateFormatSelect: (format: '1v1' | '3v3', language: string) => void;
     handleBackToDashboard: () => void;
+    handleInstantDebateStart: (config: any) => void;
+    handleInstantDebateBack: () => void;
+    handleInstantDebateComplete: (config: any, messages: any[]) => void;
   };
 }
 
-const UtilityViews = ({ currentView, userTokens, handlers }: UtilityViewsProps) => {
+const UtilityViews = ({ currentView, userTokens, instantDebateConfig, handlers }: UtilityViewsProps) => {
   switch (currentView) {
     case 'live-debate-selection':
       return (
@@ -62,6 +77,52 @@ const UtilityViews = ({ currentView, userTokens, handlers }: UtilityViewsProps) 
 
     case 'public-speaking':
       return <PublicSpeakingActivities onBack={handlers.handleBackToDashboard} />;
+
+    case 'human-debate':
+      return (
+        <HumanDebateRoom
+          topic="Sample Human Debate Topic"
+          onExit={handlers.handleBackToDashboard}
+        />
+      );
+
+    case 'debate-history':
+      return (
+        <DebateHistoryViewer
+          onBack={handlers.handleBackToDashboard}
+          onViewDebate={(debate) => {
+            console.log('Viewing debate:', debate);
+            // Handle viewing specific debate
+          }}
+        />
+      );
+
+    case 'instant-debate-setup':
+      return (
+        <InstantDebateSetup
+          onStartDebate={(config) => {
+            console.log('Starting instant debate with config:', config);
+            handlers.handleInstantDebateStart(config);
+          }}
+          onBack={handlers.handleBackToDashboard}
+        />
+      );
+
+    case 'instant-debate-room':
+      return (
+        <InstantDebateRoom
+          config={instantDebateConfig || {
+            topic: 'Sample Topic',
+            userPosition: 'for',
+            firstSpeaker: 'user'
+          }}
+          onBack={handlers.handleInstantDebateBack}
+          onComplete={(config, messages) => {
+            console.log('Instant debate completed:', { config, messages });
+            handlers.handleInstantDebateComplete(config, messages);
+          }}
+        />
+      );
 
     default:
       return null;

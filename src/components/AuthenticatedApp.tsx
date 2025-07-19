@@ -35,6 +35,14 @@ const AuthenticatedApp = () => {
   const [selectedProcedureType, setSelectedProcedureType] = useState<'UNA-USA' | 'Indian Parliamentary' | null>(null);
   const [selectedLanguage, setSelectedLanguage] = useState<string>('en');
   const [selectedDebateFormat, setSelectedDebateFormat] = useState<'1v1' | '3v3'>('1v1');
+  const [instantDebateConfig, setInstantDebateConfig] = useState<{
+    topic: string;
+    userPosition: 'for' | 'against';
+    firstSpeaker: 'user' | 'ai';
+    difficulty?: 'easy' | 'medium' | 'hard';
+    category?: string;
+    theme?: string;
+  } | null>(null);
 
   const handlers = useAppHandlers({
     setCurrentView,
@@ -47,7 +55,8 @@ const AuthenticatedApp = () => {
     setSelectedProcedureType,
     setUserTokens,
     setSelectedLanguage,
-    setSelectedDebateFormat
+    setSelectedDebateFormat,
+    setInstantDebateConfig
   });
 
   const handleGetPremium = () => {
@@ -79,6 +88,7 @@ const AuthenticatedApp = () => {
           selectedProcedureType={selectedProcedureType}
           selectedLanguage={selectedLanguage}
           selectedDebateFormat={selectedDebateFormat}
+          instantDebateConfig={instantDebateConfig}
           handlers={handlers}
         />
       </main>

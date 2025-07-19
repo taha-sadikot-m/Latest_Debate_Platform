@@ -1,9 +1,9 @@
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Mic, MicOff, MessageSquare, Bot, User, Loader2 } from 'lucide-react';
+import { Mic, MicOff, MessageSquare, Bot, User, Loader2, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { getDeepSeekResponse } from '@/api/deepseek';
 
 interface Message {
@@ -32,31 +32,111 @@ const VoiceChatBot = ({
   const [isListening, setIsListening] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [debateStarted, setDebateStarted] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const recognitionRef = useRef<any>(null);
 
-  // Placeholder responses from Gabbar
-  const gabbarResponses = [
-    "अरे O साले, बहुत बोलता है तू! मैं गब्बर सिंह हूँ, तेरे साथ debate करूंगा।",
+  // Placeholder responses from Bharat AI
+  const bharatAIResponses = [
+    "अरे O साले, बहुत बोलता है तू! मैं Bharat AI हूँ, तेरे साथ debate करूंगा।",
     "जो डर गया समझो मर गया! तू कमजोर arguments दे रहा है।",
     "मैंने बहुत सारे debates जीते हैं, तेरा क्या है?",
     "तेरा logic कमजोर है, मेरे सामने बहुत strong points लाना पड़ेगा।",
-    "अच्छा point है, लेकिन गब्बर से बेहतर बोलना पड़ेगा!"
+    "अच्छा point है, लेकिन Bharat AI से बेहतर बोलना पड़ेगा!"
   ];
 
-  const handleStartListening = async () => {
-    if (disabled) return;
+  // Initialize speech recognition
+  useEffect(() => {
+    if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'en-US';
 
-    setIsListening(true);
+      recognitionRef.current.onstart = () => {
+        setIsListening(true);
+        console.log('Speech recognition started');
+      };
+
+      recognitionRef.current.onresult = async (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        console.log('User said:', transcript);
+        
+        // Process user input
+        await processUserInput(transcript);
+      };
+
+      recognitionRef.current.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        setIsListening(false);
+        setIsLoading(false);
+      };
+
+      recognitionRef.current.onend = () => {
+        setIsListening(false);
+        console.log('Speech recognition ended');
+      };
+    }
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, []);
+
+  // Auto-restart microphone after AI finishes speaking
+  useEffect(() => {
+    if (!isSpeaking && debateStarted && !isListening && !isLoading) {
+      // Small delay to ensure TTS has completely finished
+      const timer = setTimeout(() => {
+        if (recognitionRef.current && !isListening && !isLoading) {
+          console.log('Auto-restarting microphone after AI response');
+          startListening();
+        }
+      }, 1000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [isSpeaking, debateStarted, isListening, isLoading]);
+
+  const startListening = () => {
+    if (disabled || isLoading || !recognitionRef.current) return;
+    
+    try {
+      recognitionRef.current.start();
+      setDebateStarted(true);
+    } catch (error) {
+      console.error('Error starting speech recognition:', error);
+    }
+  };
+
+  const stopListening = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+    }
+    setIsListening(false);
+  };
+
+  const toggleMute = () => {
+    if (isSpeaking) {
+      // Stop current speech if speaking
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+      }
+      setIsSpeaking(false);
+    }
+    setIsMuted(!isMuted);
+  };
+
+  const processUserInput = async (userText: string) => {
     setIsLoading(true);
+    setIsListening(false);
 
     try {
-      // Simulate recording duration
-      await new Promise(resolve => setTimeout(resolve, 2000));
-
-      // Placeholder user message (replace with real speech-to-text)
-      const userText = onSpeechToText 
-        ? await onSpeechToText(new Blob()) // This will be real audio blob
-        : "Should India prioritize economic growth over environmental protection?";
-
       const userMessage: Message = {
         id: Date.now().toString(),
         type: 'user',
@@ -75,7 +155,7 @@ const VoiceChatBot = ({
         // Use the actual DeepSeek API integration
         console.log('Using DeepSeek API integration');
         try {
-          const deepSeekPrompt = `You are Gabbar Singh, a fierce and confident debate opponent from the movie Sholay. You speak in a mix of Hindi and English with your iconic style. Respond to this user's debate point with a strong counterargument: "${userText}"`;
+          const deepSeekPrompt = `You are Bharat AI, a fierce and confident debate opponent inspired by Gabbar Singh from the movie Sholay. You speak in a mix of Hindi and English with an iconic style. Respond to this user's debate point with a strong counterargument: "${userText}"`;
           console.log('Sending to DeepSeek API:', deepSeekPrompt);
           
           botResponseText = await getDeepSeekResponse(deepSeekPrompt);
@@ -88,7 +168,7 @@ const VoiceChatBot = ({
         } catch (error) {
           console.error('DeepSeek API error:', error);
           // Fallback to placeholder responses only if API fails
-          botResponseText = gabbarResponses[Math.floor(Math.random() * gabbarResponses.length)];
+          botResponseText = bharatAIResponses[Math.floor(Math.random() * bharatAIResponses.length)];
           console.log('Using fallback response:', botResponseText);
         }
       }
@@ -102,22 +182,49 @@ const VoiceChatBot = ({
 
       setMessages(prev => [botMessage, ...prev.slice(0, 2)]);
 
-      // Trigger text-to-speech for bot response
-      if (onTextToSpeech) {
-        await onTextToSpeech(botResponseText);
+      // Trigger text-to-speech for bot response (only if not muted)
+      if (!isMuted) {
+        if (onTextToSpeech) {
+          setIsSpeaking(true);
+          await onTextToSpeech(botResponseText);
+          setIsSpeaking(false);
+        } else {
+          // Use browser's built-in speech synthesis as fallback
+          if ('speechSynthesis' in window) {
+            setIsSpeaking(true);
+            const utterance = new SpeechSynthesisUtterance(botResponseText);
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            utterance.volume = 0.8;
+            
+            utterance.onend = () => {
+              setIsSpeaking(false);
+            };
+            
+            utterance.onerror = () => {
+              setIsSpeaking(false);
+            };
+            
+            speechSynthesis.speak(utterance);
+          }
+        }
       }
 
     } catch (error) {
       console.error('Voice chat error:', error);
     } finally {
-      setIsListening(false);
       setIsLoading(false);
     }
   };
 
+  const handleStartListening = () => {
+    if (disabled || isLoading) return;
+    startListening();
+  };
+
   const handleStopListening = () => {
-    setIsListening(false);
-    setIsLoading(false);
+    stopListening();
+    setDebateStarted(false);
   };
 
   const formatTime = (date: Date) => {
@@ -131,10 +238,10 @@ const VoiceChatBot = ({
     <Card className={`card-shadow border-purple-200 ${className}`}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center space-x-2 text-lg">
-          <Bot className="h-5 w-5 text-purple-600" />
-          <span>Voice Chat with Gabbar</span>
+          <Sparkles className="h-5 w-5 text-purple-600" />
+          <span>Voice Chat with Bharat AI</span>
           <Badge variant="outline" className="bg-purple-50 text-purple-700 text-xs">
-            गब्बर सिंह
+            Bharat AI
           </Badge>
         </CardTitle>
       </CardHeader>
@@ -160,7 +267,26 @@ const VoiceChatBot = ({
               <Mic className="h-5 w-5" />
             )}
             <span className="ml-2 text-sm">
-              {isLoading ? 'Processing...' : isListening ? 'Stop' : 'Start Talking'}
+              {isLoading ? 'Processing...' : isListening ? 'Stop' : debateStarted ? 'Continue' : 'Start Debate'}
+            </span>
+          </Button>
+        </div>
+
+        {/* Mute Button */}
+        <div className="flex justify-center">
+          <Button
+            size="sm"
+            variant={isMuted ? "destructive" : "outline"}
+            onClick={toggleMute}
+            className="flex items-center space-x-2"
+          >
+            {isMuted ? (
+              <VolumeX className="h-4 w-4" />
+            ) : (
+              <Volume2 className="h-4 w-4" />
+            )}
+            <span className="text-sm">
+              {isMuted ? 'Unmute AI' : 'Mute AI'}
             </span>
           </Button>
         </div>
@@ -171,7 +297,31 @@ const VoiceChatBot = ({
             <div className="flex items-center justify-center space-x-2">
               <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
               <span className="text-sm text-gray-600">
-                {isListening ? 'Listening...' : 'Gabbar is thinking...'}
+                {isListening ? 'Listening...' : 'Bharat AI is thinking...'}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Speaking State */}
+        {isSpeaking && !isMuted && (
+          <div className="text-center py-2">
+            <div className="flex items-center justify-center space-x-2">
+              <div className="w-2 h-2 bg-purple-600 rounded-full animate-pulse"></div>
+              <span className="text-sm text-gray-600">
+                Bharat AI is speaking...
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Muted State Indicator */}
+        {isMuted && (
+          <div className="text-center py-2">
+            <div className="flex items-center justify-center space-x-2">
+              <VolumeX className="h-4 w-4 text-red-500" />
+              <span className="text-sm text-red-600">
+                AI Voice Muted
               </span>
             </div>
           </div>
@@ -182,7 +332,7 @@ const VoiceChatBot = ({
           {messages.length === 0 ? (
             <div className="text-center py-6 text-gray-500">
               <MessageSquare className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-              <p className="text-sm">Start a voice conversation with Gabbar</p>
+              <p className="text-sm">Start a voice conversation with Bharat AI</p>
             </div>
           ) : (
             messages.slice(0, 3).map((message) => (
@@ -201,10 +351,10 @@ const VoiceChatBot = ({
                     {message.type === 'user' ? (
                       <User className="h-3 w-3" />
                     ) : (
-                      <Bot className="h-3 w-3" />
+                      <Sparkles className="h-3 w-3" />
                     )}
                     <span className="text-xs font-medium">
-                      {message.type === 'user' ? 'You' : 'Gabbar'}
+                      {message.type === 'user' ? 'You' : 'Bharat AI'}
                     </span>
                     <span className="text-xs opacity-75">
                       {formatTime(message.timestamp)}
@@ -227,7 +377,7 @@ const VoiceChatBot = ({
                 : 'bg-green-50 text-green-700 border-green-200'
             }`}
           >
-            {disabled ? 'APIs Not Connected' : 'Ready for Voice Chat'}
+            {disabled ? 'APIs Not Connected' : debateStarted ? 'Debate Active' : 'Ready for Voice Chat'}
           </Badge>
         </div>
       </CardContent>

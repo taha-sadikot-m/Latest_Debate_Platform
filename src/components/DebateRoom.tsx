@@ -38,6 +38,7 @@ interface Participant {
   audioEnabled: boolean;
   speaking: boolean;
   timeRemaining?: number;
+  side?: 'FOR' | 'AGAINST' | 'OBSERVER' | 'EVALUATOR';
 }
 
 interface ScoreData {
@@ -54,6 +55,8 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
   const [currentSpeaker, setCurrentSpeaker] = useState<'student' | 'opponent'>('student');
   const [assignedSide] = useState<'FOR' | 'AGAINST'>(Math.random() > 0.5 ? 'FOR' : 'AGAINST');
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [scores, setScores] = useState<ScoreData>({
     creativity: 75,
     fluency: 82,
@@ -70,8 +73,34 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
 
   const deepSeekAI = useDeepSeekAI({
     topic,
-    context: `Debate topic: ${topic}, User side: ${assignedSide}`
+    context: `Debate topic: ${topic}, User side: ${assignedSide}`,
+    autoSpeak: !isMuted // Only auto-speak if not muted
   });
+
+  // Update the deepSeekAI hook when mute state changes
+  useEffect(() => {
+    // The hook will automatically update when autoSpeak prop changes
+    console.log('Mute state changed:', isMuted);
+  }, [isMuted]);
+
+  // Track speaking state from the TTS hook
+  useEffect(() => {
+    // We need to track when the AI is speaking
+    // This will be updated when the AI response is being spoken
+    const checkSpeakingState = () => {
+      if ('speechSynthesis' in window) {
+        const isCurrentlySpeaking = speechSynthesis.speaking;
+        if (isCurrentlySpeaking !== isSpeaking) {
+          setIsSpeaking(isCurrentlySpeaking);
+        }
+      }
+    };
+
+    // Check speaking state periodically
+    const interval = setInterval(checkSpeakingState, 100);
+    
+    return () => clearInterval(interval);
+  }, [isSpeaking]);
 
   useEffect(() => {
     if (debateType === 'ai' || debateType === '1v1') {
@@ -137,7 +166,10 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       ]);
     }
   }, [debateType]);
+
   const handleStartRecording = async () => {
+    if (isRecording) return;
+    
     setIsRecording(true);
     
     // Update participant speaking status
@@ -145,23 +177,15 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
       p.id === 'user' ? { ...p, speaking: true } : p
     ));
 
-    // Use Web Speech API for actual speech recognition
     try {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      
-      if (!SpeechRecognition) {
-        console.error('Speech recognition not supported');
-        // Fallback to simulation if not supported
-        setTimeout(() => {
-          handleStopRecording();
-        }, 3000);
-        return;
-      }
-
-      const recognition = new SpeechRecognition();
-      recognition.lang = language === 'hi' ? 'hi-IN' : 'en-US';
+      const recognition = new (window.SpeechRecognition || (window as any).webkitSpeechRecognition)();
+      recognition.lang = 'en-US';
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        console.log('Speech recognition started');
+      };
 
       recognition.onresult = async (event: any) => {
         const transcript = event.results[0][0].transcript;
@@ -180,7 +204,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
 
         // Generate AI response based on debate type
         if (debateType === 'ai') {
-          // Use only DeepSeek AI
+          // Use only DeepSeek AI - the hook will handle TTS automatically
           const deepSeekResponse = await deepSeekAI.sendToDeepSeek(transcript);
           
           if (deepSeekResponse) {
@@ -197,6 +221,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
 
             setTimeout(() => {
               setMessages(prev => [deepSeekMessage, ...prev]);
+              // TTS is handled automatically by the useDeepSeekAI hook
             }, 1500);
           }
         }
@@ -237,6 +262,26 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
     ));
   };
 
+  const handleToggleMute = () => {
+    // Stop current speech if speaking
+    if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
+    }
+    deepSeekAI.stopSpeaking();
+    setIsSpeaking(false);
+    setIsMuted(!isMuted);
+    console.log('Mute toggled:', !isMuted);
+  };
+
+  const handleStopSpeech = () => {
+    if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
+    }
+    deepSeekAI.stopSpeaking();
+    setIsSpeaking(false);
+    console.log('Speech stopped manually');
+  };
+
   useEffect(() => {
     const overall = Math.round((scores.creativity + scores.fluency + scores.grammar + scores.confidence) / 4);
     setScores(prev => ({ ...prev, overall }));
@@ -271,7 +316,7 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
               </Badge>
               {debateType === 'ai' && (
                 <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">
-                  DeepSeek Enhanced
+                  Bharat AI Enhanced
                 </Badge>
               )}
             </div>
@@ -369,6 +414,9 @@ const DebateRoom = ({ debateType, topic, language = 'en', onExit }: DebateRoomPr
         onStopRecording={handleStopRecording}
         disabled={currentSpeaker !== 'student'}
         isDeepSeekProcessing={deepSeekAI.isProcessing}
+        isMuted={isMuted}
+        onToggleMute={handleToggleMute}
+        isSpeaking={isSpeaking}
       />
     </div>
   );

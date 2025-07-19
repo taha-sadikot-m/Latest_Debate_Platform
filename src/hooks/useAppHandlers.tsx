@@ -27,6 +27,14 @@ interface UseAppHandlersProps {
   setUserTokens: (tokens: number | ((prev: number) => number)) => void;
   setSelectedLanguage: (language: string) => void;
   setSelectedDebateFormat: (format: '1v1' | '3v3') => void;
+  setInstantDebateConfig?: (config: {
+    topic: string;
+    userPosition: 'for' | 'against';
+    firstSpeaker: 'user' | 'ai';
+    difficulty?: 'easy' | 'medium' | 'hard';
+    category?: string;
+    theme?: string;
+  }) => void;
 }
 
 export const useAppHandlers = ({
@@ -40,7 +48,8 @@ export const useAppHandlers = ({
   setSelectedProcedureType,
   setUserTokens,
   setSelectedLanguage,
-  setSelectedDebateFormat
+  setSelectedDebateFormat,
+  setInstantDebateConfig
 }: UseAppHandlersProps) => {
   const handleStartDebate = () => {
     setCurrentView('difficulty');
@@ -156,6 +165,60 @@ export const useAppHandlers = ({
     setCurrentView('debates-hub');
   };
 
+  const handleHumanDebate = () => {
+    console.log('Navigating to Human vs Human Debate');
+    setCurrentView('human-debate');
+  };
+
+  const handleDebateHistory = () => {
+    console.log('Navigating to Debate History');
+    setCurrentView('debate-history');
+  };
+
+  const handleInstantDebate = () => {
+    console.log('Navigating to Instant Debate');
+    setCurrentView('instant-debate-setup');
+  };
+
+  const handleInstantDebateStart = (config: {
+    topic: string;
+    userPosition: 'for' | 'against';
+    firstSpeaker: 'user' | 'ai';
+    difficulty?: 'easy' | 'medium' | 'hard';
+    category?: string;
+    theme?: string;
+  }) => {
+    console.log('Starting instant debate with config:', config);
+    if (setInstantDebateConfig) {
+      setInstantDebateConfig(config);
+    }
+    setCurrentView('instant-debate-room');
+  };
+
+  const handleInstantDebateBack = () => {
+    console.log('Going back to instant debate setup');
+    setCurrentView('instant-debate-setup');
+  };
+
+  const handleInstantDebateComplete = (config: {
+    topic: string;
+    userPosition: 'for' | 'against';
+    firstSpeaker: 'user' | 'ai';
+    difficulty?: 'easy' | 'medium' | 'hard';
+    category?: string;
+    theme?: string;
+  }, messages: Array<{
+    id: string;
+    speaker: 'user' | 'ai';
+    text: string;
+    timestamp: Date;
+  }>) => {
+    console.log('Instant debate completed:', { config, messages });
+    // Award tokens for completing debate
+    setUserTokens(prev => prev + Math.floor(Math.random() * 10) + 5);
+    setCurrentView('dashboard');
+  };
+
   return {
     handleStartDebate,
     handleJoinMUN,
@@ -177,6 +240,12 @@ export const useAppHandlers = ({
     handleLiveDebateFormatSelect,
     handleDebateLive,
     handlePublicSpeaking,
-    handleDebatesHub
+    handleDebatesHub,
+    handleHumanDebate,
+    handleDebateHistory,
+    handleInstantDebate,
+    handleInstantDebateStart,
+    handleInstantDebateBack,
+    handleInstantDebateComplete
   };
 };

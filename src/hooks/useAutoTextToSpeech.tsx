@@ -26,7 +26,12 @@ export const useAutoTextToSpeech = (options: UseAutoTextToSpeechOptions = {}) =>
   });
 
   const selectBestVoice = useCallback(() => {
-    if (!voices.length) return null;
+    if (!voices.length) {
+      console.log('No voices available for TTS');
+      return null;
+    }
+
+    console.log('Available voices:', voices.map(v => `${v.name} (${v.lang})`));
 
     // Find the best voice based on preference
     const preferenceOrder = {
@@ -41,15 +46,47 @@ export const useAutoTextToSpeech = (options: UseAutoTextToSpeechOptions = {}) =>
       const voice = voices.find(v => 
         v.name.includes(keyword) && v.lang.startsWith('en-')
       );
-      if (voice) return voice;
+      if (voice) {
+        console.log(`Selected voice: ${voice.name} (${voice.lang})`);
+        return voice;
+      }
     }
 
     // Fallback to any English voice
-    return voices.find(v => v.lang.startsWith('en-')) || null;
+    const fallbackVoice = voices.find(v => v.lang.startsWith('en-'));
+    if (fallbackVoice) {
+      console.log(`Using fallback voice: ${fallbackVoice.name} (${fallbackVoice.lang})`);
+      return fallbackVoice;
+    }
+
+    // Last resort - use any available voice
+    const anyVoice = voices[0];
+    if (anyVoice) {
+      console.log(`Using any available voice: ${anyVoice.name} (${anyVoice.lang})`);
+      return anyVoice;
+    }
+
+    console.warn('No suitable voice found for TTS');
+    return null;
   }, [voices, voiceType]);
 
   const speakText = useCallback((text: string) => {
-    if (!enabled || !isSupported || !text) return;
+    if (!enabled) {
+      console.log('TTS is disabled');
+      return;
+    }
+    
+    if (!isSupported) {
+      console.warn('Text-to-speech not supported in this browser');
+      return;
+    }
+    
+    if (!text) {
+      console.warn('No text provided for TTS');
+      return;
+    }
+
+    console.log('Attempting to speak text:', text.substring(0, 100) + '...');
 
     // Cancel any ongoing speech
     cancel();
@@ -61,38 +98,49 @@ export const useAutoTextToSpeech = (options: UseAutoTextToSpeechOptions = {}) =>
       .replace(/\s+/g, ' ') // Normalize whitespace
       .trim();
 
-    if (cleanText.length === 0) return;
+    if (cleanText.length === 0) {
+      console.warn('Text is empty after cleaning');
+      return;
+    }
 
     // Use the browser's speech synthesis directly for better control
     if ('speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      utterance.rate = rate;
-      utterance.pitch = pitch;
-      utterance.volume = volume;
+      try {
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.rate = rate;
+        utterance.pitch = pitch;
+        utterance.volume = volume;
 
-      const bestVoice = selectBestVoice();
-      if (bestVoice) {
-        utterance.voice = bestVoice;
+        const bestVoice = selectBestVoice();
+        if (bestVoice) {
+          utterance.voice = bestVoice;
+        }
+
+        // Add event handlers for better user experience
+        utterance.onstart = () => {
+          console.log('Speech started successfully');
+        };
+
+        utterance.onend = () => {
+          console.log('Speech ended successfully');
+        };
+
+        utterance.onerror = (event) => {
+          console.error('Speech error:', event.error);
+        };
+
+        window.speechSynthesis.speak(utterance);
+        console.log('Speech synthesis initiated');
+      } catch (error) {
+        console.error('Error creating speech utterance:', error);
       }
-
-      // Add event handlers for better user experience
-      utterance.onstart = () => {
-        console.log('Speech started');
-      };
-
-      utterance.onend = () => {
-        console.log('Speech ended');
-      };
-
-      utterance.onerror = (event) => {
-        console.error('Speech error:', event.error);
-      };
-
-      window.speechSynthesis.speak(utterance);
+    } else {
+      console.error('Speech synthesis not available in this browser');
     }
   }, [enabled, isSupported, rate, pitch, volume, selectBestVoice, cancel]);
 
   const stopSpeaking = useCallback(() => {
+    console.log('Stopping speech synthesis');
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -102,6 +150,7 @@ export const useAutoTextToSpeech = (options: UseAutoTextToSpeechOptions = {}) =>
   // Auto-load voices
   useEffect(() => {
     if ('speechSynthesis' in window && voices.length === 0) {
+      console.log('Loading available voices...');
       // Trigger voice loading
       window.speechSynthesis.getVoices();
     }
