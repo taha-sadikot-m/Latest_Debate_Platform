@@ -25,7 +25,9 @@ import {
   Lightbulb,
   Trophy,
   ArrowRight,
-  Activity
+  Activity,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import { useDeepSeekAI } from '@/hooks/useDeepSeekAI';
 
@@ -63,6 +65,8 @@ interface AnalysisResult {
 const AICoach = ({ onBack }: AICoachProps) => {
   const [isRecording, setIsRecording] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [currentPhase, setCurrentPhase] = useState<'idle' | 'recording' | 'analyzing' | 'results'>('idle');
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [transcript, setTranscript] = useState('');
@@ -74,7 +78,7 @@ const AICoach = ({ onBack }: AICoachProps) => {
   const recognitionRef = useRef<any>(null);
   const deepSeekAI = useDeepSeekAI({
     context: 'AI Debate Coach - Analyzing speech, grammar, and content for debate improvement',
-    autoSpeak: false // Disabled TTS
+    autoSpeak: !isMuted
   });
 
   // Initialize speech recognition
@@ -126,6 +130,21 @@ const AICoach = ({ onBack }: AICoachProps) => {
       }
     };
   }, []);
+
+  // Track speaking state
+  useEffect(() => {
+    const checkSpeakingState = () => {
+      if ('speechSynthesis' in window) {
+        const isCurrentlySpeaking = speechSynthesis.speaking;
+        if (isCurrentlySpeaking !== isSpeaking) {
+          setIsSpeaking(isCurrentlySpeaking);
+        }
+      }
+    };
+
+    const interval = setInterval(checkSpeakingState, 100);
+    return () => clearInterval(interval);
+  }, [isSpeaking]);
 
   const startRecording = () => {
     if (!recognitionRef.current) {
@@ -215,10 +234,15 @@ const AICoach = ({ onBack }: AICoachProps) => {
             transcript
           });
           setCurrentPhase('results');
+          
+          // Speak the feedback summary
+          if (!isMuted) {
+            speakFeedback(analysis);
+          }
         } catch (error) {
           console.error('Error parsing analysis:', error);
           // Fallback analysis
-          setAnalysisResult({
+          const fallbackAnalysis = {
             speech: { clarity: 75, pace: 70, volume: 80, overall: 75 },
             grammar: { accuracy: 80, structure: 75, vocabulary: 70, overall: 75 },
             content: { relevance: 85, logic: 80, evidence: 75, overall: 80 },
@@ -226,10 +250,17 @@ const AICoach = ({ onBack }: AICoachProps) => {
               strengths: ['Good topic relevance', 'Clear structure', 'Appropriate pace'],
               improvements: ['Add more evidence', 'Improve grammar', 'Enhance vocabulary'],
               suggestions: ['Practice with more examples', 'Review grammar rules', 'Expand vocabulary']
-            },
+            }
+          };
+          setAnalysisResult({
+            ...fallbackAnalysis,
             transcript
           });
           setCurrentPhase('results');
+          
+          if (!isMuted) {
+            speakFeedback(fallbackAnalysis);
+          }
         }
       }
     } catch (error) {
@@ -241,6 +272,55 @@ const AICoach = ({ onBack }: AICoachProps) => {
     }
   };
 
+  const speakFeedback = (analysis: any) => {
+    if ('speechSynthesis' in window) {
+      const overallScore = Math.round((analysis.speech.overall + analysis.grammar.overall + analysis.content.overall) / 3);
+      
+      const feedbackText = `
+        Great job on your debate practice! Your overall performance score is ${overallScore} percent. 
+        
+        In speech analysis, you scored ${analysis.speech.overall} percent. 
+        In grammar, you achieved ${analysis.grammar.overall} percent. 
+        And in content, you scored ${analysis.content.overall} percent.
+        
+        Your main strengths include: ${analysis.feedback.strengths.join(', ')}.
+        
+        Areas for improvement: ${analysis.feedback.improvements.join(', ')}.
+        
+        Here are some suggestions: ${analysis.feedback.suggestions.join(', ')}.
+        
+        Keep practicing to improve your debate skills!
+      `;
+
+      const utterance = new SpeechSynthesisUtterance(feedbackText);
+      utterance.rate = 0.9;
+      utterance.pitch = 1;
+      utterance.volume = 0.8;
+      
+      // Try to use a good voice
+      const voices = speechSynthesis.getVoices();
+      const preferredVoice = voices.find(voice => 
+        voice.name.includes('Google') || 
+        voice.name.includes('Samantha') || 
+        voice.name.includes('Alex')
+      );
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+      
+      speechSynthesis.speak(utterance);
+    }
+  };
+
+  const handleToggleMute = () => {
+    if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
+    }
+    deepSeekAI.stopSpeaking();
+    setIsSpeaking(false);
+    setIsMuted(!isMuted);
+  };
+
   const resetSession = () => {
     setCurrentPhase('idle');
     setAnalysisResult(null);
@@ -248,6 +328,13 @@ const AICoach = ({ onBack }: AICoachProps) => {
     setIsRecording(false);
     setIsAnalyzing(false);
     setShowWelcome(true);
+    
+    // Stop any ongoing speech
+    if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
+    }
+    deepSeekAI.stopSpeaking();
+    setIsSpeaking(false);
   };
 
   const getPhaseColor = (phase: string) => {
@@ -300,6 +387,17 @@ const AICoach = ({ onBack }: AICoachProps) => {
                 <Trophy className="h-4 w-4 text-yellow-500" />
                 <span>{sessionCount} sessions completed</span>
               </div>
+              
+              {/* Mute Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleToggleMute}
+                className="flex items-center space-x-2"
+              >
+                {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                <span>{isMuted ? 'Unmute' : 'Mute'} AI</span>
+              </Button>
             </div>
           </div>
         </div>
