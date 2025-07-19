@@ -187,6 +187,18 @@ const StudentDashboard = ({
             </p>
           </div>
           
+          {/* Call-to-Action Button */}
+          <div className="text-center mb-8">
+            <Button 
+              size="lg" 
+              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold px-12 py-4 text-lg shadow-lg hover:shadow-xl transition-all duration-300"
+              onClick={onStartDebate}
+            >
+              <Target className="h-6 w-6 mr-3" />
+              Enter Debate Room
+            </Button>
+          </div>
+          
           <MainMenuCard 
             onStartDebate={onStartDebate}
             onDebateLive={onDebateLive}
