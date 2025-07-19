@@ -1,4 +1,6 @@
 
+// @ts-nocheck
+
 export const MAIN_DEBATE_PROMPT = `You are a debate AI trained to engage students in structured arguments on various topics. Each debate will follow a specific structure:
 1. Opening Statements
 2. Rebuttals

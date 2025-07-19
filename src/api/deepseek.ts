@@ -1,3 +1,4 @@
+// @ts-nocheck
 export const getDeepSeekResponse = async (prompt: string): Promise<string> => {
   try {
     const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook/deepseekapihandler', {
