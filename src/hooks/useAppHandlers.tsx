@@ -27,14 +27,7 @@ interface UseAppHandlersProps {
   setUserTokens: (tokens: number | ((prev: number) => number)) => void;
   setSelectedLanguage: (language: string) => void;
   setSelectedDebateFormat: (format: '1v1' | '3v3') => void;
-  setInstantDebateConfig?: (config: {
-    topic: string;
-    userPosition: 'for' | 'against';
-    firstSpeaker: 'user' | 'ai';
-    difficulty?: 'easy' | 'medium' | 'hard';
-    category?: string;
-    theme?: string;
-  }) => void;
+  setInstantDebateConfig: (config: any) => void;
 }
 
 export const useAppHandlers = ({
@@ -219,6 +212,11 @@ export const useAppHandlers = ({
     setCurrentView('dashboard');
   };
 
+  const handleAICoach = () => {
+    console.log('Navigating to AI Coach');
+    setCurrentView('ai-coach');
+  };
+
   return {
     handleStartDebate,
     handleJoinMUN,
@@ -246,6 +244,7 @@ export const useAppHandlers = ({
     handleInstantDebate,
     handleInstantDebateStart,
     handleInstantDebateBack,
-    handleInstantDebateComplete
+    handleInstantDebateComplete,
+    handleAICoach
   };
 };

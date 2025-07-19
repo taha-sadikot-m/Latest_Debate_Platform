@@ -14,6 +14,7 @@ interface MainMenuCardProps {
   onHumanDebate: () => void;
   onDebateHistory: () => void;
   onInstantDebate: () => void;
+  onAICoach: () => void;
 }
 
 const MainMenuCard = ({ 
@@ -27,7 +28,8 @@ const MainMenuCard = ({
   onDebatesHub,
   onHumanDebate,
   onDebateHistory,
-  onInstantDebate
+  onInstantDebate,
+  onAICoach
 }: MainMenuCardProps) => {
   const menuItems = [
     {
@@ -41,6 +43,18 @@ const MainMenuCard = ({
       featured: true,
       glow: 'shadow-yellow-500/20',
       hoverGlow: 'hover:shadow-yellow-500/30'
+    },
+    {
+      icon: Brain,
+      title: '🧠 AI Coach',
+      description: 'Get personalized coaching on speech, grammar, and content analysis',
+      onClick: onAICoach,
+      borderColor: 'border-emerald-200',
+      bgGradient: 'from-emerald-50 via-teal-50 to-white',
+      iconBg: 'bg-gradient-to-r from-emerald-500 to-teal-500',
+      featured: true,
+      glow: 'shadow-emerald-500/20',
+      hoverGlow: 'hover:shadow-emerald-500/30'
     },
     {
       icon: Bot,

@@ -11,6 +11,7 @@ import HumanDebateRoom from '@/components/HumanDebateRoom';
 import DebateHistoryViewer from '@/components/DebateHistoryViewer';
 import InstantDebateSetup from '@/components/InstantDebateSetup';
 import InstantDebateRoom from '@/components/InstantDebateRoom';
+import AICoach from '@/components/AICoach';
 
 interface UtilityViewsProps {
   currentView: string;
@@ -34,6 +35,9 @@ interface UtilityViewsProps {
 
 const UtilityViews = ({ currentView, userTokens, instantDebateConfig, handlers }: UtilityViewsProps) => {
   switch (currentView) {
+    case 'ai-coach':
+      return <AICoach onBack={handlers.handleBackToDashboard} />;
+      
     case 'live-debate-selection':
       return (
         <LiveDebateSelection

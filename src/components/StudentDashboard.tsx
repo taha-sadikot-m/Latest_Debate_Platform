@@ -20,6 +20,7 @@ interface StudentDashboardProps {
   onHumanDebate: () => void;
   onDebateHistory: () => void;
   onInstantDebate: () => void;
+  onAICoach: () => void;
 }
 
 const StudentDashboard = ({ 
@@ -35,7 +36,8 @@ const StudentDashboard = ({
   onDebatesHub,
   onHumanDebate,
   onDebateHistory,
-  onInstantDebate
+  onInstantDebate,
+  onAICoach
 }: StudentDashboardProps) => {
   // Mock data for enhanced dashboard
   const stats = {
@@ -197,6 +199,7 @@ const StudentDashboard = ({
             onHumanDebate={onHumanDebate}
             onDebateHistory={onDebateHistory}
             onInstantDebate={onInstantDebate}
+            onAICoach={onAICoach}
           />
         </div>
 

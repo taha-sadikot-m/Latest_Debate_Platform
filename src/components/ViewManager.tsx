@@ -144,6 +144,10 @@ const ViewManager = ({
       case 'debate-history':
       case 'instant-debate-setup':
       case 'instant-debate-room':
+      case 'instant-debate-evaluation':
+      case 'debate-history-viewer':
+      case 'instant-debate-viewer':
+      case 'ai-coach':
         return (
           <UtilityViews
             currentView={currentView}
