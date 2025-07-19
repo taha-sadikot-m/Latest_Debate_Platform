@@ -1,7 +1,7 @@
 // @ts-nocheck
 export const getDeepSeekResponse = async (prompt: string): Promise<string> => {
   try {
-    const response = await fetch('https://nyagamidesu.app.n8n.cloud/webhook/deepseekapihandler', {
+    const response = await fetch('https://symadmin.app.n8n.cloud/webhook/deepseekapihandler', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json' // ✅ Avoids preflight
