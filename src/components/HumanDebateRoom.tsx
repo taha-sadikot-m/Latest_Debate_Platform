@@ -32,13 +32,18 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { debateHistoryService } from '@/services/temporaryDebateHistoryService';
-import { useVideoCall } from '@/hooks/useVideoCall';
 import type { 
   HumanDebateRecord, 
   ChatMessage, 
   Participant, 
   RoomUser 
 } from '@/types/debate';
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = 'https://wyxrtubbrxttmnpyrrae.supabase.co';
+const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5eHJ0dWJicnh0dG1ucHlycmFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE0NTY1MjQsImV4cCI6MjA2NzAzMjUyNH0.tF_KUO6do5K6G395hHMXxULTMWdKXMquRmBavw4xL0Y';
+
+export const supabase = createClient(supabaseUrl, supabaseKey);
 
 interface HumanDebateRoomProps {
   topic: string;
@@ -58,7 +63,7 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
   
   // User state
   const [currentUser, setCurrentUser] = useState<RoomUser | null>(null);
-  const [selectedSide, setSelectedSide] = useState<'FOR' | 'AGAINST' | 'OBSERVER' | null>(null);
+  const [selectedSide, setSelectedSide] = useState<'FOR' | 'AGAINST' | 'OBSERVER' | 'EVALUATOR' | null>(null);
   
   // Participants and messages
   const [participants, setParticipants] = useState<RoomUser[]>([]);
@@ -79,33 +84,268 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
 
   // Video call state
   const [showVideoPanel, setShowVideoPanel] = useState(false);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [remoteStreams, setRemoteStreams] = useState<{ [userId: string]: MediaStream }>({});
+  const [isCameraOn, setIsCameraOn] = useState(false);
+  const peerConnectionsRef = useRef<{ [userId: string]: RTCPeerConnection }>({});
   const userId = currentUser?.id || `user_${Date.now()}`;
   
-  // Initialize video call hook
-  const {
-    localStream,
-    remoteStream,
-    isCameraOn,
-    isConnected,
-    toggleCamera,
-    localVideoRef,
-    remoteVideoRef,
-    cleanup: cleanupVideo
-  } = useVideoCall({
-    roomId: currentRoomId,
-    userId,
-    isObserver: selectedSide === 'OBSERVER',
-    onRemoteStreamReceived: (stream) => {
-      console.log('Remote stream received:', stream);
-    },
-    onError: (error) => {
-      toast({
-        title: 'Video Error',
-        description: error.message,
-        variant: 'destructive',
+  // Add preRoom state
+  const [preRoom, setPreRoom] = useState(true);
+  const [createTopic, setCreateTopic] = useState('');
+  // Add roomTopic state
+  const [roomTopic, setRoomTopic] = useState('');
+  const [cameraStates, setCameraStates] = useState<{ [userId: string]: boolean }>({});
+
+  // Supabase Realtime Channel state
+  const channelRef = useRef<any>(null);
+  const [channelReady, setChannelReady] = useState(false);
+  const [isInitialSync, setIsInitialSync] = useState(false);
+
+  // Negotiation lock per remote user
+  const negotiationLocks = useRef<{ [userId: string]: boolean }>({});
+
+  // Add local audio mute state
+  const [isMicOn, setIsMicOn] = useState(true);
+
+  // Mute/unmute handler
+  const handleToggleMic = () => {
+    if (localStream) {
+      localStream.getAudioTracks().forEach(track => {
+        track.enabled = !isMicOn;
       });
+      setIsMicOn(!isMicOn);
     }
-  });
+  };
+
+  // Download transcript handler
+  const handleDownloadTranscript = () => {
+    // Header: topic
+    const lines = [`Debate Topic: ${roomTopic || topic}`];
+    // List of users and roles
+    lines.push('\nParticipants:');
+    participants.forEach(p => {
+      lines.push(`- ${p.name} (${p.side || 'UNKNOWN'})`);
+    });
+    lines.push('\nMessages:');
+    // Message log
+    messages.forEach(msg => {
+      const time = new Date(msg.timestamp).toLocaleTimeString();
+      lines.push(`[${time}] ${msg.senderName}: ${msg.text}`);
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `debate-transcript-${currentRoomId || 'room'}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // Place createPeerConnection at the very top, before any useEffect
+  function createPeerConnection(remoteUserId: string) {
+    const pc = new RTCPeerConnection({
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+      ]
+    });
+
+    // Determine polite for this connection
+    politeRef.current[remoteUserId] = currentUser && currentUser.id > remoteUserId;
+    makingOfferRef.current[remoteUserId] = false;
+    ignoreOfferRef.current[remoteUserId] = false;
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate && channelRef.current && currentUser) {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'ice-candidate',
+          payload: { from: currentUser.id, to: remoteUserId, candidate: event.candidate }
+        });
+        console.log(`[${currentUser.id}] Sent ICE candidate to ${remoteUserId}`);
+      }
+    };
+    pc.ontrack = (event) => {
+      setRemoteStreams(prev => ({ ...prev, [remoteUserId]: event.streams[0] }));
+      console.log(`[${currentUser.id}] Received remote track from ${remoteUserId}`);
+      if (event.streams[0]) {
+        console.log('Remote stream tracks:', event.streams[0].getTracks());
+      }
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
+        setRemoteStreams(prev => {
+          const copy = { ...prev };
+          delete copy[remoteUserId];
+          return copy;
+        });
+        console.log(`[${currentUser.id}] Connection to ${remoteUserId} closed/disconnected`);
+      }
+    };
+    // Only add local tracks if localStream exists and camera is on
+    if (localStream && isCameraOn) {
+      const tracks = localStream.getTracks();
+      if (tracks) {
+        tracks.forEach(track => {
+          pc.addTrack(track, localStream);
+          console.log(`[${currentUser.id}] Added local ${track.kind} track to ${remoteUserId}`);
+        });
+      }
+    }
+    // --- Perfect Negotiation Pattern: onnegotiationneeded ---
+    pc.onnegotiationneeded = async () => {
+      try {
+        makingOfferRef.current[remoteUserId] = true;
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        if (channelRef.current && currentUser) {
+          channelRef.current.send({
+            type: 'broadcast',
+            event: 'video-offer',
+            payload: { from: currentUser.id, to: remoteUserId, offer }
+          });
+          console.log(`[${currentUser.id}] Sent offer to ${remoteUserId} (onnegotiationneeded)`);
+        }
+      } catch (err) {
+        console.error(`[${currentUser?.id}] Negotiation error with ${remoteUserId}:`, err);
+      } finally {
+        makingOfferRef.current[remoteUserId] = false;
+      }
+    };
+    return pc;
+  }
+
+  // Supabase presence and broadcast sync effect
+  useEffect(() => {
+    setChannelReady(false);
+    setIsInitialSync(false);
+    if (!currentRoomId || !currentUser) return;
+
+    // Subscribe to the room channel
+    const channel = supabase.channel('debate-room-' + currentRoomId, {
+      config: { presence: { key: currentUser.id } }
+    });
+    channelRef.current = channel;
+
+    // Listen for presence sync
+    channel.on('presence', { event: 'sync' }, () => {
+      const state = channel.presenceState();
+      // Flatten presence state to array
+      const users: RoomUser[] = Object.values(state).flat().map((u: any) => ({
+        id: u.id,
+        name: u.name,
+        side: u.side,
+        isActive: u.isActive,
+        joinedAt: u.joinedAt,
+        lastSeen: u.lastSeen
+      }));
+      setParticipants(users);
+      // Update cameraStates
+      const camStates: { [userId: string]: boolean } = {};
+      Object.values(state).flat().forEach((u: any) => {
+        camStates[u.id] = !!u.cameraOn;
+      });
+      setCameraStates(camStates);
+    });
+
+    // Listen for presence join/leave
+    channel.on('presence', { event: 'join' }, ({ newPresences }) => {
+      setParticipants(prev => ([...prev, ...newPresences]));
+      setCameraStates(prev => {
+        const copy = { ...prev };
+        newPresences.forEach((u: any) => { copy[u.id] = !!u.cameraOn; });
+        return copy;
+      });
+    });
+    channel.on('presence', { event: 'leave' }, ({ leftPresences }) => {
+      setParticipants(prev => prev.filter(p => !leftPresences.some((lp: any) => lp.id === p.id)));
+      setCameraStates(prev => {
+        const copy = { ...prev };
+        leftPresences.forEach((u: any) => { delete copy[u.id]; });
+        return copy;
+      });
+    });
+
+    // Listen for broadcasted state sync
+    channel.on('broadcast', { event: 'sync_state' }, ({ payload }) => {
+      if (!payload.targetUserId || payload.targetUserId === currentUser?.id) {
+        if (payload.topic !== undefined) setRoomTopic(payload.topic);
+        if (payload.roomStatus !== undefined) setRoomStatus(payload.roomStatus);
+        if (payload.messages !== undefined) setMessages(payload.messages);
+        setIsInitialSync(true);
+      }
+    });
+
+    // Listen for broadcasted topic/status changes
+    channel.on('broadcast', { event: 'update_topic' }, ({ payload }) => {
+      setRoomTopic(payload.topic);
+    });
+    channel.on('broadcast', { event: 'update_status' }, ({ payload }) => {
+      setRoomStatus(payload.roomStatus);
+    });
+    channel.on('broadcast', { event: 'new_message' }, ({ payload }) => {
+      setMessages(prev => [...prev, payload.message]);
+    });
+
+    // Listen for state requests (host only)
+    channel.on('broadcast', { event: 'request_state' }, ({ payload }) => {
+      if (isRoomHost) {
+        channel.send({
+          type: 'broadcast',
+          event: 'sync_state',
+          payload: {
+            topic: roomTopic,
+            roomStatus,
+            messages,
+            targetUserId: payload.userId
+          }
+        });
+      }
+    });
+
+    // Subscribe and track presence only after SUBSCRIBED
+    channel.subscribe((status: string) => {
+      if (status === 'SUBSCRIBED') {
+        setChannelReady(true);
+        channel.track({
+          id: currentUser.id,
+          name: currentUser.name,
+          side: currentUser.side,
+          isActive: true,
+          joinedAt: currentUser.joinedAt,
+          lastSeen: new Date().toISOString()
+        });
+        // If not host, request state
+        if (!isRoomHost) {
+          channel.send({ type: 'broadcast', event: 'request_state', payload: { userId: currentUser.id } });
+        } else {
+          // Host: set initial sync true
+          setIsInitialSync(true);
+        }
+      }
+    });
+
+    // Cleanup on unmount
+    return () => {
+      channel.unsubscribe();
+    };
+  }, [currentRoomId, currentUser, isRoomHost]);
+
+  // Broadcast topic change (host only)
+  useEffect(() => {
+    if (isRoomHost && channelRef.current && channelReady && isInitialSync) {
+      channelRef.current.send({ type: 'broadcast', event: 'update_topic', payload: { topic: roomTopic } });
+    }
+  }, [roomTopic, isRoomHost, channelReady, isInitialSync]);
+
+  // Broadcast status change (host only)
+  useEffect(() => {
+    if (isRoomHost && channelRef.current && channelReady && isInitialSync) {
+      channelRef.current.send({ type: 'broadcast', event: 'update_status', payload: { roomStatus } });
+    }
+  }, [roomStatus, isRoomHost, channelReady, isInitialSync]);
 
   // Initialize user
   useEffect(() => {
@@ -136,13 +376,6 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
     }
   }, [currentRoomId, participants, messages, roomStatus]);
 
-  // Cleanup video on unmount
-  useEffect(() => {
-    return () => {
-      cleanupVideo();
-    };
-  }, [cleanupVideo]);
-
   const generateRoomId = () => {
     return `room_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   };
@@ -157,22 +390,23 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
     }
   };
 
+  // Update handleCreateRoom to set roomTopic
   const handleCreateRoom = () => {
+    if (!createTopic.trim()) {
+      toast({
+        title: 'Topic Required',
+        description: 'Please enter a debate topic to create a room',
+        variant: 'destructive',
+      });
+      return;
+    }
     const newRoomId = generateRoomId();
     setCurrentRoomId(newRoomId);
     setIsRoomHost(true);
     setRoomStatus('waiting');
     setWaitingForOpponent(true);
-    
-    // Add host as first participant
-    if (currentUser) {
-      const hostParticipant: RoomUser = {
-        ...currentUser,
-        side: selectedSide || 'FOR'
-      };
-      setParticipants([hostParticipant]);
-    }
-    
+    setPreRoom(false);
+    setRoomTopic(createTopic.trim());
     toast({
       title: 'Room Created',
       description: `Room ID: ${newRoomId}`,
@@ -188,44 +422,40 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
       });
       return;
     }
-
     setCurrentRoomId(joinRoomId);
     setIsRoomHost(false);
     setRoomStatus('waiting');
     setWaitingForOpponent(false);
     setIsJoinDialogOpen(false);
-    
-    // Add user as participant
-    if (currentUser) {
-      const userParticipant: RoomUser = {
-        ...currentUser,
-        side: selectedSide || 'OBSERVER'
-      };
-      setParticipants([userParticipant]);
-    }
-    
+    setPreRoom(false);
+    // Do not reset roomTopic/messages; will sync from host
+    // Do not add user as participant yet; wait for role selection
     toast({
       title: 'Joined Room',
       description: `Successfully joined room: ${joinRoomId}`,
     });
   };
 
-  const selectSide = (side: 'FOR' | 'AGAINST' | 'OBSERVER') => {
+  // Remove selectSide Yjs logic, just update currentUser and selectedSide
+  const selectSide = (side: 'FOR' | 'AGAINST' | 'OBSERVER' | 'EVALUATOR') => {
     setSelectedSide(side);
-    
     if (currentUser) {
-      const updatedUser = { ...currentUser, side };
-      setCurrentUser(updatedUser);
-      
-      // Update in participants list
-      setParticipants(prev => 
-        prev.map(p => p.id === currentUser.id ? updatedUser : p)
-      );
+      setCurrentUser({ ...currentUser, side });
     }
   };
 
+  // Remove Yjs cleanup effect
+  useEffect(() => {
+    return () => {
+      if (currentUser && channelRef.current) {
+        channelRef.current.unsubscribe();
+      }
+    };
+  }, [currentUser]);
+
+  // Update handleSendMessage to broadcast
   const handleSendMessage = () => {
-    if (!currentMessage.trim() || !currentUser || !selectedSide) return;
+    if (!currentMessage.trim() || !currentUser || !selectedSide || !channelRef.current || !channelReady) return;
 
     const newMessage: ChatMessage = {
       id: `msg_${Date.now()}`,
@@ -238,8 +468,12 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
 
     setMessages(prev => [...prev, newMessage]);
     setCurrentMessage('');
+
+    // Broadcast message
+    channelRef.current.send({ type: 'broadcast', event: 'new_message', payload: { message: newMessage } });
   };
 
+  // Update handleStartDebate to broadcast
   const handleStartDebate = () => {
     if (participants.length < 2) {
       toast({
@@ -252,29 +486,36 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
 
     setRoomStatus('active');
     setWaitingForOpponent(false);
-    
+
     // Add system message
     const systemMessage: ChatMessage = {
       id: `sys_${Date.now()}`,
       senderId: 'system',
       senderName: 'System',
-      text: `Debate started! Topic: ${topic}`,
+      text: `Debate started! Topic: ${roomTopic}`,
       side: 'OBSERVER',
       timestamp: new Date().toISOString()
     };
-    
+
     setMessages(prev => [...prev, systemMessage]);
-    
+
     toast({
       title: 'Debate Started',
       description: 'The debate is now active!',
     });
+
+    // Broadcast status and system message
+    if (channelRef.current && channelReady) {
+      channelRef.current.send({ type: 'broadcast', event: 'update_status', payload: { roomStatus: 'active' } });
+      channelRef.current.send({ type: 'broadcast', event: 'new_message', payload: { message: systemMessage } });
+    }
   };
 
+  // Update handleEndDebate to broadcast
   const handleEndDebate = () => {
     setRoomStatus('completed');
     setDebateEnded(true);
-    
+
     // Add system message
     const systemMessage: ChatMessage = {
       id: `sys_${Date.now()}`,
@@ -284,13 +525,19 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
       side: 'OBSERVER',
       timestamp: new Date().toISOString()
     };
-    
+
     setMessages(prev => [...prev, systemMessage]);
-    
+
     toast({
       title: 'Debate Ended',
       description: 'The debate has been completed',
     });
+
+    // Broadcast status and system message
+    if (channelRef.current && channelReady) {
+      channelRef.current.send({ type: 'broadcast', event: 'update_status', payload: { roomStatus: 'completed' } });
+      channelRef.current.send({ type: 'broadcast', event: 'new_message', payload: { message: systemMessage } });
+    }
   };
 
   const saveDebateToHistory = async () => {
@@ -458,6 +705,14 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
             </Button>
             <Button 
               className="flex-1" 
+              onClick={() => selectSide('EVALUATOR')}
+              variant="outline"
+            >
+              <Star className="h-4 w-4 mr-2" />
+              Join as Evaluator
+            </Button>
+            <Button 
+              className="flex-1" 
               onClick={() => selectSide('OBSERVER')}
               variant="outline"
             >
@@ -512,6 +767,15 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
             .map(participant => (
               <div key={participant.id} className="flex items-center space-x-2 mb-1">
                 <CheckCircle className="h-3 w-3 text-green-600" />
+                {cameraStates[participant.id] ? (
+                  <span aria-label="Camera On">
+                    <Camera className="h-3 w-3 text-blue-500" />
+                  </span>
+                ) : (
+                  <span aria-label="Camera Off">
+                    <CameraOff className="h-3 w-3 text-gray-400" />
+                  </span>
+                )}
                 <span className="text-sm">{participant.name}</span>
                 {participant.id === currentUser?.id && (
                   <Badge variant="outline" className="text-xs">You</Badge>
@@ -529,6 +793,15 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
             .map(participant => (
               <div key={participant.id} className="flex items-center space-x-2 mb-1">
                 <Trophy className="h-3 w-3 text-red-600" />
+                {cameraStates[participant.id] ? (
+                  <span aria-label="Camera On">
+                    <Camera className="h-3 w-3 text-blue-500" />
+                  </span>
+                ) : (
+                  <span aria-label="Camera Off">
+                    <CameraOff className="h-3 w-3 text-gray-400" />
+                  </span>
+                )}
                 <span className="text-sm">{participant.name}</span>
                 {participant.id === currentUser?.id && (
                   <Badge variant="outline" className="text-xs">You</Badge>
@@ -538,6 +811,31 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
         </div>
       )}
       
+      {participants.filter(p => p.side === 'EVALUATOR').length > 0 && (
+        <div className="mb-3">
+          <h5 className="text-sm font-medium text-yellow-700 mb-2">Evaluators</h5>
+          {participants
+            .filter(p => p.side === 'EVALUATOR')
+            .map(participant => (
+              <div key={participant.id} className="flex items-center space-x-2 mb-1">
+                <Star className="h-3 w-3 text-yellow-600" />
+                {cameraStates[participant.id] ? (
+                  <span aria-label="Camera On">
+                    <Camera className="h-3 w-3 text-blue-500" />
+                  </span>
+                ) : (
+                  <span aria-label="Camera Off">
+                    <CameraOff className="h-3 w-3 text-gray-400" />
+                  </span>
+                )}
+                <span className="text-sm">{participant.name}</span>
+                {participant.id === currentUser?.id && (
+                  <Badge variant="outline" className="text-xs">You</Badge>
+                )}
+              </div>
+            ))}
+        </div>
+      )}
       {participants.filter(p => p.side === 'OBSERVER').length > 0 && (
         <div>
           <h5 className="text-sm font-medium text-blue-700 mb-2">Observers</h5>
@@ -546,6 +844,15 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
             .map(participant => (
               <div key={participant.id} className="flex items-center space-x-2 mb-1">
                 <Eye className="h-3 w-3 text-blue-600" />
+                {cameraStates[participant.id] ? (
+                  <span aria-label="Camera On">
+                    <Camera className="h-3 w-3 text-blue-500" />
+                  </span>
+                ) : (
+                  <span aria-label="Camera Off">
+                    <CameraOff className="h-3 w-3 text-gray-400" />
+                  </span>
+                )}
                 <span className="text-sm">{participant.name}</span>
                 {participant.id === currentUser?.id && (
                   <Badge variant="outline" className="text-xs">You</Badge>
@@ -557,8 +864,234 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
     </div>
   );
 
+  // Add polite, makingOffer, and ignoreOffer refs for perfect negotiation
+  const politeRef = useRef<{ [userId: string]: boolean }>({});
+  const makingOfferRef = useRef<{ [userId: string]: boolean }>({});
+  const ignoreOfferRef = useRef<{ [userId: string]: boolean }>({});
+
+  // --- WebRTC signaling and mesh logic ---
+  useEffect(() => {
+    if (!channelRef.current || !channelReady || !currentUser) return;
+
+    // --- Signaling handlers ---
+    const handleVideoOffer = async ({ payload }: any) => {
+      const { from, offer } = payload;
+      if (from === currentUser.id) return;
+      let pc = peerConnectionsRef.current[from];
+
+      // If the connection is not in a valid state, reset it
+      if (!pc || (pc.signalingState !== 'stable' && pc.signalingState !== 'have-remote-offer')) {
+        if (pc) {
+          pc.close();
+          delete peerConnectionsRef.current[from];
+          setRemoteStreams(prev => {
+            const copy = { ...prev };
+            delete copy[from];
+            return copy;
+          });
+          console.warn(`[${currentUser.id}] Resetting peer connection to ${from} due to invalid state: ${pc.signalingState}`);
+        }
+        pc = createPeerConnection(from);
+        peerConnectionsRef.current[from] = pc;
+      }
+
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(offer));
+        console.log(`[${currentUser.id}] Set remote offer from ${from}`);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'video-answer',
+          payload: { from: currentUser.id, to: from, answer }
+        });
+        console.log(`[${currentUser.id}] Sent answer to ${from}`);
+      } catch (err) {
+        console.error(`[${currentUser.id}] Error handling offer from ${from}:`, err);
+      }
+    };
+
+    const handleVideoAnswer = async ({ payload }: any) => {
+      const { from, answer } = payload;
+      if (from === currentUser.id) return;
+      const pc = peerConnectionsRef.current[from];
+      if (pc) {
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(answer));
+          console.log(`[${currentUser.id}] Set remote answer from ${from}`);
+        } catch (err) {
+          console.error(`[${currentUser.id}] Error handling answer from ${from}:`, err);
+        }
+      }
+    };
+
+    const handleIceCandidate = async ({ payload }: any) => {
+      const { from, candidate } = payload;
+      if (from === currentUser.id) return;
+      const pc = peerConnectionsRef.current[from];
+      if (pc && candidate) {
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(candidate));
+          console.log(`[${currentUser.id}] Added ICE candidate from ${from}`);
+        } catch (e) {
+          console.error(`[${currentUser.id}] Error adding ICE candidate from ${from}:`, e);
+        }
+      }
+    };
+
+    // Handle camera-off event
+    const handleCameraOff = ({ payload }: any) => {
+      const { userId } = payload;
+      const pc = peerConnectionsRef.current[userId];
+      if (pc) {
+        pc.close();
+        delete peerConnectionsRef.current[userId];
+        setRemoteStreams(prev => {
+          const copy = { ...prev };
+          delete copy[userId];
+          return copy;
+        });
+        console.log(`[${currentUser.id}] Closed peer connection to ${userId} due to camera-off`);
+      }
+    };
+
+    channelRef.current.on('broadcast', { event: 'video-offer' }, handleVideoOffer);
+    channelRef.current.on('broadcast', { event: 'video-answer' }, handleVideoAnswer);
+    channelRef.current.on('broadcast', { event: 'ice-candidate' }, handleIceCandidate);
+    channelRef.current.on('broadcast', { event: 'camera-off' }, handleCameraOff);
+
+    return undefined;
+  }, [channelReady, currentUser, localStream]);
+
+  // 1. Only FOR and AGAINST can start camera
+  const canSendVideo = selectedSide === 'FOR' || selectedSide === 'AGAINST';
+
+  // 2. Only FOR/AGAINST users can send video, all others only receive
+  // In peer connection logic, only create/send video if canSendVideo is true
+  // In useEffect for peer connection management:
+  useEffect(() => {
+    if (!currentUser) return;
+    // Only connect to FOR/AGAINST users
+    const debaterIds = participants.filter(p => p.side === 'FOR' || p.side === 'AGAINST').map(p => p.id);
+    debaterIds.forEach((userId) => {
+      if (userId !== currentUser.id) {
+        if (!peerConnectionsRef.current[userId]) {
+          const pc = createPeerConnection(userId);
+          peerConnectionsRef.current[userId] = pc;
+          // Only send video if canSendVideo
+          if (canSendVideo) {
+            pc.createOffer().then(offer => {
+              pc.setLocalDescription(offer);
+              if (channelRef.current) {
+                channelRef.current.send({
+                  type: 'broadcast',
+                  event: 'video-offer',
+                  payload: { from: currentUser.id, to: userId, offer }
+                });
+                console.log(`[${currentUser.id}] Sent offer to ${userId}`);
+              }
+            });
+          }
+        }
+      }
+    });
+    // Clean up connections to users who are not FOR/AGAINST
+    Object.keys(peerConnectionsRef.current).forEach((userId) => {
+      if (!debaterIds.includes(userId)) {
+        const pc = peerConnectionsRef.current[userId];
+        if (pc) pc.close();
+        delete peerConnectionsRef.current[userId];
+        setRemoteStreams((prev) => {
+          const copy = { ...prev };
+          delete copy[userId];
+          return copy;
+        });
+        console.log(`[${currentUser.id}] Cleaned up connection to ${userId}`);
+      }
+    });
+  }, [participants, currentUser, cameraStates, localStream, isCameraOn, canSendVideo]);
+
+  // When local camera is toggled, add/remove tracks and renegotiate
+  useEffect(() => {
+    Object.entries(peerConnectionsRef.current).forEach(([remoteUserId, pc]) => {
+      // Remove all local video/audio senders
+      if (pc.connectionState !== 'closed' && pc.getSenders) {
+        pc.getSenders().forEach((sender) => {
+          if (sender.track && (sender.track.kind === 'video' || sender.track.kind === 'audio')) {
+            pc.removeTrack(sender);
+            // Defensive: check sender.track before accessing kind
+            const kind = sender.track ? sender.track.kind : 'unknown';
+            console.log(`[${currentUser?.id}] Removed ${kind} sender from ${remoteUserId}`);
+          }
+        });
+      }
+      // Add new tracks if camera is on
+      if (isCameraOn && localStream) {
+        const tracks = localStream.getTracks();
+        if (tracks) {
+          tracks.forEach((track) => {
+            pc.addTrack(track, localStream);
+            console.log(`[${currentUser?.id}] Added local ${track.kind} track to ${remoteUserId}`);
+          });
+        }
+      }
+      // Renegotiate
+      pc.createOffer().then(offer => {
+        pc.setLocalDescription(offer);
+        if (channelRef.current && currentUser) {
+          channelRef.current.send({
+            type: 'broadcast',
+            event: 'video-offer',
+            payload: { from: currentUser.id, to: remoteUserId, offer }
+          });
+          console.log(`[${currentUser?.id}] Sent offer to ${remoteUserId} (camera toggle)`);
+        }
+      });
+    });
+  }, [isCameraOn, localStream]);
+
+  // When camera is turned off, close all peer connections and broadcast camera-off
+  useEffect(() => {
+    if (!isCameraOn) {
+      Object.keys(peerConnectionsRef.current).forEach(userId => {
+        const pc = peerConnectionsRef.current[userId];
+        if (pc) pc.close();
+        delete peerConnectionsRef.current[userId];
+      });
+      setRemoteStreams({});
+      if (channelRef.current && currentUser) {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'camera-off',
+          payload: { userId: currentUser.id }
+        });
+        console.log(`[${currentUser?.id}] Broadcasted camera-off`);
+      }
+      console.log(`[${currentUser?.id}] Closed all peer connections (camera off)`);
+    }
+  }, [isCameraOn]);
+
+  // When camera is toggled, update presence
+  useEffect(() => {
+    if (!currentUser || !channelRef.current || !channelReady) return;
+    channelRef.current.track({
+      id: currentUser.id,
+      name: currentUser.name,
+      side: currentUser.side,
+      isActive: true,
+      joinedAt: currentUser.joinedAt,
+      lastSeen: new Date().toISOString(),
+      cameraOn: isCameraOn
+    });
+    console.log(`[${currentUser.id}] Updated presence: cameraOn=${isCameraOn}`);
+  }, [isCameraOn, currentUser, channelReady]);
+
+  // 1. Add camera error state
+  const [cameraError, setCameraError] = useState<string | null>(null);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      {/* Header bar always visible */}
       <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between mb-4">
@@ -577,7 +1110,6 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
                 {roomStatus === 'active' ? 'Live' : 'Waiting'}
               </Badge>
             </div>
-            
             <div className="flex items-center space-x-3">
               <div className="flex items-center space-x-2">
                 <Users className="h-4 w-4 text-gray-500" />
@@ -597,204 +1129,286 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
               )}
             </div>
           </div>
-          
-          <div className="flex-1">
-            <p className="text-sm text-gray-600 font-medium mb-2">
-              Topic: {topic}
-            </p>
-          </div>
+          {!preRoom && (
+            <div className="flex-1">
+              <p className="text-sm text-gray-600 font-medium mb-2">
+                Topic: {roomTopic}
+              </p>
+            </div>
+          )}
         </div>
       </div>
-
-      <div className="max-w-7xl mx-auto px-6 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Left Sidebar - Participants */}
-          <div className="lg:col-span-1">
-            <Card className="card-shadow">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Users className="h-5 w-5 text-indigo-600" />
-                  <span>Participants</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {renderParticipants()}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Main Content - Messages */}
-          <div className="lg:col-span-3">
-            {renderRoomStatus()}
-            {renderRoleSelection()}
-            
-            {/* Video Panel */}
-            {showVideoPanel && currentRoomId && (
-              <Card className="card-shadow mb-4">
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <Video className="h-5 w-5 text-blue-600" />
-                    <span>Video Conference</span>
-                    <Badge variant="outline" className="text-xs">
-                      Room: {currentRoomId.slice(-6)}
-                    </Badge>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-64">
-                    {/* Local Video */}
-                    <div className="relative bg-gray-900 rounded-lg overflow-hidden">
-                      {isCameraOn && localStream ? (
-                        <video
-                          ref={localVideoRef}
-                          autoPlay
-                          playsInline
-                          muted
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex items-center justify-center h-full">
-                          <div className="text-center text-white">
-                            <CameraOff className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                            <p className="text-sm opacity-75">Camera Off</p>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {/* Local Video Overlay */}
-                      <div className="absolute top-2 left-2">
-                        <Badge className="bg-green-500 text-white text-xs">
-                          You ({selectedSide || 'Unknown'})
-                        </Badge>
-                      </div>
-                    </div>
-
-                    {/* Remote Video */}
-                    <div className="relative bg-gray-900 rounded-lg overflow-hidden">
-                      {remoteStream ? (
-                        <video
-                          ref={remoteVideoRef}
-                          autoPlay
-                          playsInline
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex items-center justify-center h-full">
-                          <div className="text-center text-white">
-                            <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                            <p className="text-sm opacity-75">Waiting for opponent...</p>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {/* Remote Video Overlay */}
-                      {remoteStream && (
-                        <div className="absolute top-2 left-2">
-                          <Badge className="bg-red-500 text-white text-xs">
-                            Opponent
-                          </Badge>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  
-                  {/* Video Controls */}
-                  <div className="flex items-center justify-center space-x-4 mt-4">
-                    <Button
-                      variant={isCameraOn ? "default" : "outline"}
-                      size="sm"
-                      onClick={toggleCamera}
-                    >
-                      {isCameraOn ? <CameraOff className="h-4 w-4 mr-2" /> : <Camera className="h-4 w-4 mr-2" />}
-                      {isCameraOn ? 'Turn Off Camera' : 'Turn On Camera'}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-            
-            <Card className="card-shadow">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <MessageSquare className="h-5 w-5 text-indigo-600" />
-                    <span>Debate Messages</span>
-                  </div>
-                  {isRoomHost && roomStatus === 'waiting' && participants.length >= 2 && (
-                    <Button onClick={handleStartDebate} size="sm">
-                      Start Debate
-                    </Button>
-                  )}
-                  {roomStatus === 'active' && (
-                    <Button onClick={handleEndDebate} size="sm" variant="destructive">
-                      End Debate
-                    </Button>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="h-96 overflow-y-auto mb-4 p-4 bg-gray-50 rounded-lg">
-                  {messages.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center">
-                      <MessageSquare className="h-16 w-16 text-gray-300 mb-4" />
-                      <h3 className="text-lg font-semibold text-gray-500 mb-2">
-                        No messages yet
-                      </h3>
-                      <p className="text-sm text-gray-400">
-                        Start the debate to see messages here
-                      </p>
-                    </div>
-                  ) : (
-                    renderMessages()
-                  )}
+      {/* Main content conditional below header */}
+      {preRoom ? (
+        <div className="flex flex-col items-center justify-center min-h-screen">
+          <Card className="w-full max-w-md mx-auto mt-20 p-8 border-2 border-indigo-200 bg-white">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Trophy className="h-6 w-6 text-indigo-600" />
+                <span>Start a Human Debate Room</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Debate Topic</label>
+                  <Input
+                    placeholder="Enter debate topic..."
+                    value={createTopic}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCreateTopic(e.target.value)}
+                    className="mb-2"
+                  />
+                  <Button className="w-full" onClick={handleCreateRoom}>
+                    <UserPlus className="h-4 w-4 mr-2" />
+                    Create Room
+                  </Button>
                 </div>
-                
-                {selectedSide && roomStatus === 'active' && (
-                  <div className="flex space-x-2">
-                    <Textarea
-                      value={currentMessage}
-                      onChange={(e) => setCurrentMessage(e.target.value)}
-                      placeholder={`Send a message as ${selectedSide}...`}
-                      className="flex-1"
-                      onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
-                    />
-                    <Button onClick={handleSendMessage} disabled={!currentMessage.trim()}>
-                      <Send className="h-4 w-4" />
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+                <div className="flex items-center justify-center my-2">
+                  <span className="text-gray-400 text-xs">or</span>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Room Code</label>
+                  <Input
+                    placeholder="Enter Room ID to join..."
+                    value={joinRoomId}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setJoinRoomId(e.target.value)}
+                    className="mb-2"
+                  />
+                  <Button className="w-full" onClick={handleJoinRoom}>
+                    <LogIn className="h-4 w-4 mr-2" />
+                    Join Room
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="max-w-7xl mx-auto px-6 py-6">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+              {/* Left Sidebar - Participants */}
+              <div className="lg:col-span-1">
+                <Card className="card-shadow">
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <Users className="h-5 w-5 text-indigo-600" />
+                      <span>Participants</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {renderParticipants()}
+                  </CardContent>
+                </Card>
+              </div>
 
-      {/* Join Room Dialog */}
-      <Dialog open={isJoinDialogOpen} onOpenChange={setIsJoinDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Join Debate Room</DialogTitle>
-            <DialogDescription>
-              Enter the room ID provided by the host to join the debate.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <Input
-              placeholder="Enter Room ID"
-              value={joinRoomId}
-              onChange={(e) => setJoinRoomId(e.target.value)}
-            />
+              {/* Main Content - Messages */}
+              <div className="lg:col-span-3">
+                {renderRoomStatus()}
+                {renderRoleSelection()}
+                {/* Video Panel */}
+                {showVideoPanel && currentRoomId && (
+                  <Card className="card-shadow mb-4">
+                    <CardHeader>
+                      <CardTitle className="flex items-center space-x-2">
+                        <Video className="h-5 w-5 text-blue-600" />
+                        <span>Video Conference</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 min-h-64">
+                        {/* Local Video */}
+                        <div className="relative bg-gray-900 rounded-lg overflow-hidden flex items-center justify-center min-h-40">
+                          {isCameraOn && localStream ? (
+                            <video
+                              autoPlay
+                              playsInline
+                              muted
+                              ref={el => {
+                                if (el && localStream) el.srcObject = localStream;
+                              }}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="text-center text-white">
+                              <CameraOff className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                              <p className="text-sm opacity-75">Camera Off</p>
+                            </div>
+                          )}
+                          <div className="absolute top-2 left-2">
+                            <Badge className="bg-green-600 text-white text-xs">You</Badge>
+                          </div>
+                          {/* Show mute icon if muted */}
+                          {!isMicOn && (
+                            <div className="absolute top-2 right-2">
+                              <Badge variant="destructive" className="text-xs">
+                                <MicOff className="h-3 w-3 mr-1" />
+                                Muted
+                              </Badge>
+                            </div>
+                          )}
+                        </div>
+                        {/* Remote Videos - show all in a grid */}
+                        {Object.entries(remoteStreams).length === 0 ? (
+                          <div className="relative bg-gray-900 rounded-lg overflow-hidden flex items-center justify-center min-h-40 col-span-1 md:col-span-1 lg:col-span-2">
+                            <div className="text-center text-white">
+                              <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                              <p className="text-sm opacity-75">No remote video</p>
+                            </div>
+                          </div>
+                        ) : (
+                          Object.entries(remoteStreams).map(([uid, stream]) => {
+                            // Find if remote user is muted
+                            const remoteUser = participants.find(p => p.id === uid);
+                            const isRemoteDebater = remoteUser && (remoteUser.side === 'FOR' || remoteUser.side === 'AGAINST');
+                            // We can't know remote mute state directly, so just show video
+                            return (
+                              <div key={uid} className="relative bg-gray-900 rounded-lg overflow-hidden flex items-center justify-center min-h-40">
+                                <video
+                                  autoPlay
+                                  playsInline
+                                  ref={el => {
+                                    if (el && stream) el.srcObject = stream;
+                                  }}
+                                  className="w-full h-full object-cover mb-2"
+                                />
+                                <div className="absolute top-2 left-2">
+                                  <Badge className="bg-blue-600 text-white text-xs">
+                                    {remoteUser?.name || 'Remote'}
+                                  </Badge>
+                                </div>
+                                {/* Optionally, if you want to show a mute icon for remote, you would need to signal mute state over the channel */}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                      {/* Persistent camera error UI */}
+                      {cameraError && (
+                        <div className="mt-4 p-3 bg-red-100 text-red-700 rounded text-center">
+                          <CameraOff className="inline h-5 w-5 mr-2 align-middle" />
+                          {cameraError}
+                        </div>
+                      )}
+                      {/* Only FOR/AGAINST can see the camera/mic toggle buttons */}
+                      {canSendVideo && (
+                        <div className="flex items-center justify-center space-x-4 mt-4">
+                          <Button
+                            variant={isCameraOn ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={async () => {
+                              if (!isCameraOn) {
+                                try {
+                                  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                                  setLocalStream(stream);
+                                  setIsCameraOn(true);
+                                  setIsMicOn(true); // Always unmute on camera start
+                                  setCameraError(null);
+                                } catch (err) {
+                                  setCameraError('Could not access your camera/mic. Please check your browser permissions.');
+                                  toast({
+                                    title: 'Camera Error',
+                                    description: 'Could not access your camera/mic.',
+                                    variant: 'destructive',
+                                  });
+                                }
+                              } else {
+                                if (localStream) {
+                                  const tracks = localStream.getTracks();
+                                  if (tracks) {
+                                    tracks.forEach(track => track.stop());
+                                  }
+                                  setLocalStream(null);
+                                }
+                                setIsCameraOn(false);
+                                setIsMicOn(true); // Reset mic state
+                                setCameraError(null);
+                              }
+                            }}
+                          >
+                            {isCameraOn ? <Camera className="h-4 w-4 mr-2" /> : <CameraOff className="h-4 w-4 mr-2" />}
+                            {isCameraOn ? 'Turn Off Camera' : 'Turn On Camera'}
+                          </Button>
+                          {/* Mute/unmute button */}
+                          <Button
+                            variant={isMicOn ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={handleToggleMic}
+                            disabled={!isCameraOn}
+                          >
+                            {isMicOn ? <Mic className="h-4 w-4 mr-2" /> : <MicOff className="h-4 w-4 mr-2" />}
+                            {isMicOn ? 'Mute' : 'Unmute'}
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+                <Card className="card-shadow">
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <MessageSquare className="h-5 w-5 text-indigo-600" />
+                        <span>Debate Messages</span>
+                      </div>
+                      {isRoomHost && roomStatus === 'waiting' && participants.length >= 2 && (
+                        <Button onClick={handleStartDebate} size="sm">
+                          Start Debate
+                        </Button>
+                      )}
+                      {roomStatus === 'active' && selectedSide !== 'OBSERVER' && (
+                        <Button onClick={handleEndDebate} size="sm" variant="destructive">
+                          End Debate
+                        </Button>
+                      )}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-96 overflow-y-auto mb-4 p-4 bg-gray-50 rounded-lg">
+                      {messages.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full text-center">
+                          <MessageSquare className="h-16 w-16 text-gray-300 mb-4" />
+                          <h3 className="text-lg font-semibold text-gray-500 mb-2">
+                            No messages yet
+                          </h3>
+                          <p className="text-sm text-gray-400">
+                            Start the debate to see messages here
+                          </p>
+                        </div>
+                      ) : (
+                        renderMessages()
+                      )}
+                    </div>
+                    
+                    {selectedSide && roomStatus === 'active' && (
+                      <div className="flex space-x-2">
+                        <Textarea
+                          value={currentMessage}
+                          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCurrentMessage(e.target.value)}
+                          placeholder={`Send a message as ${selectedSide}...`}
+                          className="flex-1"
+                          onKeyPress={(e: React.KeyboardEvent<HTMLTextAreaElement>) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
+                        />
+                        <Button onClick={handleSendMessage} disabled={!currentMessage.trim()}>
+                          <Send className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsJoinDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleJoinRoom}>
-              Join Room
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </>
+      )}
+      {/* Join Room Dialog is not needed anymore, as join is handled in preRoom UI */}
+      {roomStatus === 'completed' && (
+        <div className="flex justify-center my-6">
+          <Button onClick={handleDownloadTranscript}>
+            Download Transcript
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

@@ -12,6 +12,7 @@ import DebateHistoryViewer from '@/components/DebateHistoryViewer';
 import InstantDebateSetup from '@/components/InstantDebateSetup';
 import InstantDebateRoom from '@/components/InstantDebateRoom';
 import AICoach from '@/components/AICoach';
+import { ErrorBoundary } from '../ErrorBoundary';
 
 interface UtilityViewsProps {
   currentView: string;
@@ -84,10 +85,12 @@ const UtilityViews = ({ currentView, userTokens, instantDebateConfig, handlers }
 
     case 'human-debate':
       return (
-        <HumanDebateRoom
-          topic="Sample Human Debate Topic"
-          onExit={handlers.handleBackToDashboard}
-        />
+        <ErrorBoundary>
+          <HumanDebateRoom
+            topic="Sample Human Debate Topic"
+            onExit={handlers.handleBackToDashboard}
+          />
+        </ErrorBoundary>
       );
 
     case 'debate-history':
