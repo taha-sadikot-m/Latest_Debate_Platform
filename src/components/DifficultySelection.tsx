@@ -13,12 +13,13 @@ import {
 } from 'lucide-react';
 
 interface DifficultySelectionProps {
-  onDifficultySelect: (difficulty: 'Easy' | 'Medium' | 'Hard', theme?: string) => void;
+  onDifficultySelect: (difficulty: 'Easy' | 'Medium' | 'Hard', theme: string) => void;
   onBack: () => void;
 }
 
 const DifficultySelection = ({ onDifficultySelect, onBack }: DifficultySelectionProps) => {
   const [selectedDifficulty, setSelectedDifficulty] = useState<'Easy' | 'Medium' | 'Hard' | null>(null);
+  const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
 
   const difficulties = [
     {
@@ -44,12 +45,23 @@ const DifficultySelection = ({ onDifficultySelect, onBack }: DifficultySelection
     }
   ];
 
-  const handleDifficultySelect = (difficulty: 'Easy' | 'Medium' | 'Hard') => {
-    setSelectedDifficulty(difficulty);
-    // Auto-proceed after a short delay for visual feedback
-    setTimeout(() => {
-      onDifficultySelect(difficulty);
-    }, 300);
+  const themes = [
+    { name: 'Politics', emoji: '🏛️', description: 'Government, policies, elections' },
+    { name: 'Technology', emoji: '💻', description: 'AI, social media, innovation' },
+    { name: 'Environment', emoji: '🌍', description: 'Climate change, sustainability' },
+    { name: 'Education', emoji: '📚', description: 'School systems, online learning' },
+    { name: 'Health', emoji: '🏥', description: 'Healthcare, mental health, fitness' },
+    { name: 'Cinema', emoji: '🎬', description: 'Movies, entertainment, culture' },
+    { name: 'Sports', emoji: '⚽', description: 'Athletes, competitions, fairness' },
+    { name: 'Food', emoji: '🍔', description: 'Nutrition, culture, industry' },
+    { name: 'Society', emoji: '👥', description: 'Social issues, relationships' },
+    { name: 'Economics', emoji: '💰', description: 'Markets, inequality, trade' }
+  ];
+
+  const handleContinue = () => {
+    if (selectedDifficulty && selectedTheme) {
+      onDifficultySelect(selectedDifficulty, selectedTheme);
+    }
   };
 
   return (
@@ -57,7 +69,7 @@ const DifficultySelection = ({ onDifficultySelect, onBack }: DifficultySelection
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Choose Your Challenge</h1>
-          <p className="text-gray-600">Select your difficulty level to start debating</p>
+          <p className="text-gray-600">Select difficulty level and theme for your debate</p>
         </div>
         <Button variant="outline" onClick={onBack}>
           Back to Dashboard
@@ -76,7 +88,7 @@ const DifficultySelection = ({ onDifficultySelect, onBack }: DifficultySelection
                   ? 'border-indigo-500 bg-indigo-50' 
                   : 'border-gray-200 hover:border-gray-300'
               }`}
-              onClick={() => handleDifficultySelect(difficulty.level)}
+              onClick={() => setSelectedDifficulty(difficulty.level)}
             >
               <CardHeader className="text-center">
                 <div className="flex items-center justify-center space-x-2">
@@ -96,6 +108,45 @@ const DifficultySelection = ({ onDifficultySelect, onBack }: DifficultySelection
         </div>
       </div>
 
+      {/* Theme Selection */}
+      {selectedDifficulty && (
+        <div className="space-y-4 animate-fade-in">
+          <h2 className="text-xl font-semibold text-gray-800">Choose Your Theme</h2>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            {themes.map((theme) => (
+              <Card 
+                key={theme.name}
+                className={`card-shadow hover:card-shadow-lg transition-all duration-300 cursor-pointer border-2 ${
+                  selectedTheme === theme.name 
+                    ? 'border-indigo-500 bg-indigo-50' 
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+                onClick={() => setSelectedTheme(theme.name)}
+              >
+                <CardContent className="p-4 text-center">
+                  <div className="text-2xl mb-2">{theme.emoji}</div>
+                  <h3 className="font-medium text-sm">{theme.name}</h3>
+                  <p className="text-xs text-gray-500 mt-1">{theme.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Continue Button */}
+      {selectedDifficulty && selectedTheme && (
+        <div className="text-center animate-fade-in">
+          <Button 
+            size="lg" 
+            onClick={handleContinue}
+            className="px-8"
+          >
+            Continue to Topics
+            <ArrowRight className="h-4 w-4 ml-2" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
