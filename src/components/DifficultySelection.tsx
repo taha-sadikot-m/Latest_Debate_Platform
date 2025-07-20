@@ -122,6 +122,7 @@ const DifficultySelection = ({ onDifficultySelect, onBack }: DifficultySelection
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
                 onClick={() => setSelectedTheme(theme.name)}
+                handleContinue
               >
                 <CardContent className="p-4 text-center">
                   <div className="text-2xl mb-2">{theme.emoji}</div>
