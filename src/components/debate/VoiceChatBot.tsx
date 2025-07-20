@@ -37,13 +37,13 @@ const VoiceChatBot = ({
   const [isMuted, setIsMuted] = useState(false);
   const recognitionRef = useRef<any>(null);
 
-  // Placeholder responses from Bharat AI
+  // Placeholder responses from ArguAI
   const bharatAIResponses = [
-    "अरे O साले, बहुत बोलता है तू! मैं Bharat AI हूँ, तेरे साथ debate करूंगा।",
+    "अरे O साले, बहुत बोलता है तू! मैं ArguAI हूँ, तेरे साथ debate करूंगा।",
     "जो डर गया समझो मर गया! तू कमजोर arguments दे रहा है।",
     "मैंने बहुत सारे debates जीते हैं, तेरा क्या है?",
     "तेरा logic कमजोर है, मेरे सामने बहुत strong points लाना पड़ेगा।",
-    "अच्छा point है, लेकिन Bharat AI से बेहतर बोलना पड़ेगा!"
+    "अच्छा point है, लेकिन ArguAI से बेहतर बोलना पड़ेगा!"
   ];
 
   // Initialize speech recognition
@@ -155,7 +155,7 @@ const VoiceChatBot = ({
         // Use the actual DeepSeek API integration
         console.log('Using DeepSeek API integration');
         try {
-          const deepSeekPrompt = `You are Bharat AI, a fierce and confident debate opponent inspired by Gabbar Singh from the movie Sholay. You speak in a mix of Hindi and English with an iconic style. Respond to this user's debate point with a strong counterargument: "${userText}"`;
+          const deepSeekPrompt = `You are ArguAI, a fierce and confident debate opponent inspired by Gabbar Singh from the movie Sholay. You speak in a mix of Hindi and English with an iconic style. Respond to this user's debate point with a strong counterargument: "${userText}"`;
           console.log('Sending to DeepSeek API:', deepSeekPrompt);
           
           botResponseText = await getDeepSeekResponse(deepSeekPrompt);
@@ -239,9 +239,9 @@ const VoiceChatBot = ({
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center space-x-2 text-lg">
           <Sparkles className="h-5 w-5 text-purple-600" />
-          <span>Voice Chat with Bharat AI</span>
+          <span>Voice Chat with ArguAI</span>
           <Badge variant="outline" className="bg-purple-50 text-purple-700 text-xs">
-            Bharat AI
+            ArguAI
           </Badge>
         </CardTitle>
       </CardHeader>
@@ -297,7 +297,7 @@ const VoiceChatBot = ({
             <div className="flex items-center justify-center space-x-2">
               <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
               <span className="text-sm text-gray-600">
-                {isListening ? 'Listening...' : 'Bharat AI is thinking...'}
+                {isListening ? 'Listening...' : 'ArguAI is thinking...'}
               </span>
             </div>
           </div>
@@ -309,7 +309,7 @@ const VoiceChatBot = ({
             <div className="flex items-center justify-center space-x-2">
               <div className="w-2 h-2 bg-purple-600 rounded-full animate-pulse"></div>
               <span className="text-sm text-gray-600">
-                Bharat AI is speaking...
+                ArguAI is speaking...
               </span>
             </div>
           </div>
@@ -332,7 +332,7 @@ const VoiceChatBot = ({
           {messages.length === 0 ? (
             <div className="text-center py-6 text-gray-500">
               <MessageSquare className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-              <p className="text-sm">Start a voice conversation with Bharat AI</p>
+              <p className="text-sm">Start a voice conversation with ArguAI</p>
             </div>
           ) : (
             messages.slice(0, 3).map((message) => (
@@ -354,7 +354,7 @@ const VoiceChatBot = ({
                       <Sparkles className="h-3 w-3" />
                     )}
                     <span className="text-xs font-medium">
-                      {message.type === 'user' ? 'You' : 'Bharat AI'}
+                      {message.type === 'user' ? 'You' : 'ArguAI'}
                     </span>
                     <span className="text-xs opacity-75">
                       {formatTime(message.timestamp)}

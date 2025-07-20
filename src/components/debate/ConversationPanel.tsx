@@ -82,9 +82,9 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
       case 'user':
         return 'You';
       case 'gabbar-ai':
-        return 'Bharat AI';
+        return 'ArguAI';
       case 'deepseek-ai':
-        return 'Bharat AI';
+        return 'ArguAI';
       default:
         return 'System';
     }
@@ -118,7 +118,7 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
                 AI Enabled
               </Badge>
               <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs">
-                Bharat AI Ready
+                ArguAI Ready
               </Badge>
             </>
           )}
@@ -135,7 +135,7 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
               </h3>
               <p className="text-sm text-gray-400 max-w-sm leading-relaxed">
                 Click "Start Speaking" below to begin your conversation
-                {showAI ? ' with Bharat AI' : ' with your opponent'}
+                {showAI ? ' with ArguAI' : ' with your opponent'}
               </p>
             </div>
           ) : (
@@ -202,7 +202,7 @@ const ConversationPanel = ({ messages, showAI = true }: ConversationPanelProps) 
                                 ? 'bg-emerald-400 text-black' 
                                 : 'bg-yellow-400 text-black'
                             }`}>
-                              {message.type === 'deepseek-ai' ? '🧠 Bharat AI' : '🤖 AI OPPONENT'}
+                              {message.type === 'deepseek-ai' ? '🧠 ArguAI' : '🤖 AI OPPONENT'}
                             </Badge>
                             
                             {message.relevance && (

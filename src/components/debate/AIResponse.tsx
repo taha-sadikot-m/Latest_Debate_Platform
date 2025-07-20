@@ -90,7 +90,7 @@ const AIResponse = ({ aiResponse, onNextRound }: AIResponseProps) => {
       <CardHeader>
         <CardTitle className="flex items-center space-x-2">
           <Brain className="h-5 w-5 text-indigo-600" />
-          <span>Bharat AI Response</span>
+          <span>ArguAI Response</span>
           <Badge className="bg-gradient-to-r from-blue-500 to-purple-500 text-white text-xs">
             <Sparkles className="h-3 w-3 mr-1" />
             Auto TTS
@@ -104,7 +104,7 @@ const AIResponse = ({ aiResponse, onNextRound }: AIResponseProps) => {
           <div className="flex items-start justify-between mb-3">
             <div className="flex items-center space-x-2">
               <Sparkles className="h-4 w-4 text-blue-600" />
-              <span className="font-semibold text-blue-900">Bharat AI</span>
+              <span className="font-semibold text-blue-900">ArguAI</span>
             </div>
             
             {/* Stop Speech Button */}

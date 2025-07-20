@@ -35,7 +35,7 @@ const MainMenuCard = ({
     {
       icon: Zap,
       title: '⚡ Instant Debate',
-      description: 'Quick AI debates with Bharat AI and voice synthesis',
+      description: 'Quick AI debates with ArguAI and voice synthesis',
       onClick: onInstantDebate,
       borderColor: 'border-yellow-200',
       bgGradient: 'from-yellow-50 via-orange-50 to-white',

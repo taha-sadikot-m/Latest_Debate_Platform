@@ -478,7 +478,7 @@ const AICoach = ({ onBack }: AICoachProps) => {
                       <p className="text-gray-600">
                         {currentPhase === 'idle' && 'Click the microphone to start your practice session'}
                         {currentPhase === 'recording' && 'Speak clearly and naturally. Click stop when finished.'}
-                        {currentPhase === 'analyzing' && 'Bharat AI is analyzing your speech, grammar, and content...'}
+                        {currentPhase === 'analyzing' && 'ArguAI is analyzing your speech, grammar, and content...'}
                         {currentPhase === 'results' && 'Review your detailed analysis and feedback below'}
                       </p>
                     </div>

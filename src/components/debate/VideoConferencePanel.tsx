@@ -242,7 +242,7 @@ const VideoConferencePanel: React.FC<VideoConferencePanelProps> = ({
             
             {/* AI Name and Status */}
             <div className="space-y-2">
-              <h3 className="text-lg font-bold text-white">Bharat AI</h3>
+              <h3 className="text-lg font-bold text-white">ArguAI</h3>
               <div className="flex items-center justify-center space-x-2">
                 <Sparkles className="h-4 w-4 text-yellow-400" />
                 <span className="text-sm text-gray-300">
@@ -381,7 +381,7 @@ const VideoConferencePanel: React.FC<VideoConferencePanelProps> = ({
               <div className="absolute top-2 left-2">
                 <Badge className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs">
                   <Bot className="h-3 w-3 mr-1" />
-                  Bharat AI
+                  ArguAI
                 </Badge>
               </div>
             ) : remoteStream && (

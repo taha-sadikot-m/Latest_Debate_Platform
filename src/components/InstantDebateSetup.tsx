@@ -110,7 +110,7 @@ const InstantDebateSetup = ({ onStartDebate, onBack }: InstantDebateSetupProps) 
               <Zap className="h-8 w-8 text-yellow-500 mr-2" />
               Instant AI Debate
             </h1>
-            <p className="text-gray-600 mt-2">Choose your topic and position to start debating with Bharat AI instantly</p>
+            <p className="text-gray-600 mt-2">Choose your topic and position to start debating with ArguAI instantly</p>
           </div>
         </div>
       </div>
