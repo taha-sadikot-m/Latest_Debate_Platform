@@ -114,14 +114,21 @@ const DifficultySelection = ({ onDifficultySelect, onBack }: DifficultySelection
           <h2 className="text-xl font-semibold text-gray-800">Choose Your Theme</h2>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             {themes.map((theme) => (
-              <Card 
+                <Card 
                 key={theme.name}
                 className={`card-shadow hover:card-shadow-lg transition-all duration-300 cursor-pointer border-2 ${
                   selectedTheme === theme.name 
                     ? 'border-indigo-500 bg-indigo-50' 
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
-                onClick={() => setSelectedTheme(theme.name)}
+                onClick={() => {
+                  setSelectedTheme(theme.name);
+                  setTimeout(() => {
+                    if (selectedDifficulty) {
+                      onDifficultySelect(selectedDifficulty, theme.name);
+                    }
+                  }, 300);
+                }}
               >
                 <CardContent className="p-4 text-center">
                   <div className="text-2xl mb-2">{theme.emoji}</div>
@@ -134,19 +141,6 @@ const DifficultySelection = ({ onDifficultySelect, onBack }: DifficultySelection
         </div>
       )}
 
-      {/* Continue Button */}
-      {selectedDifficulty && selectedTheme && (
-        <div className="text-center animate-fade-in">
-          <Button 
-            size="lg" 
-            onClick={handleContinue}
-            className="px-8"
-          >
-            Continue to Topics
-            <ArrowRight className="h-4 w-4 ml-2" />
-          </Button>
-        </div>
-      )}
     </div>
   );
 };
