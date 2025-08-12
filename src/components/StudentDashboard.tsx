@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Coins, Trophy, TrendingUp, Users, Star, Award, Target, Zap, Brain, Globe, Mic, BookOpen, Bot, Eye, Settings, History, Calendar, Newspaper, Sparkles, ChevronRight } from 'lucide-react';
+import { Coins, Trophy, TrendingUp, Users, Star, Award, Target, Zap, Brain, Globe, Mic, BookOpen, Bot, Eye, Settings, History, Calendar, Newspaper, Sparkles, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import MainMenuCard from '@/components/dashboard/MainMenuCard';
 import QuickStatsCard from '@/components/dashboard/QuickStatsCard';
 import RecentDebatesCard from '@/components/dashboard/RecentDebatesCard';
@@ -45,6 +45,19 @@ const StudentDashboard = ({
   requireAuth,
   isAuthenticated
 }: StudentDashboardProps) => {
+  // State for managing expanded cards
+  const [expandedCards, setExpandedCards] = useState<{[key: string]: boolean}>({
+    debateArena: false,
+    skillBuilder: false,
+    progressHub: false
+  });
+
+  const toggleCardExpansion = (cardKey: string) => {
+    setExpandedCards(prev => ({
+      ...prev,
+      [cardKey]: !prev[cardKey]
+    }));
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
@@ -166,257 +179,292 @@ const StudentDashboard = ({
               </div>
             </div>
 
-            {/* Main Menu Cards - Horizontal Layout */}
-            <div className="space-y-6">
-              <div className="text-center lg:text-left">
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Explore More Options</h2>
-                <p className="text-gray-600">Discover all debate modes and features</p>
+            {/* Modern Feature Categories */}
+            <div className="space-y-8">
+              <div className="text-center">
+                <div className="relative inline-block">
+                  <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl blur-2xl opacity-20 animate-pulse"></div>
+                  <h2 className="relative text-3xl md:text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-800 bg-clip-text text-transparent mb-4">
+                    Explore Your Journey
+                  </h2>
+                </div>
+                <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                  Discover powerful features designed to elevate your debate skills to the next level
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 max-w-none">
-                {/* Debate Modes Card */}
-                <Card className="relative overflow-hidden border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-blue-50 to-white backdrop-blur-sm min-h-[480px]">
-                  <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 to-blue-500 opacity-0"></div>
-                  <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0"></div>
-                  
-                  <CardHeader className="relative z-10 pb-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="relative">
-                        <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full blur-lg opacity-30"></div>
-                        <div className="relative bg-gradient-to-r from-indigo-500 to-blue-500 p-4 rounded-xl shadow-lg">
-                          <Target className="h-7 w-7 text-white" />
-                        </div>
-                      </div>
-                      <Badge variant="outline" className="bg-indigo-100 text-indigo-700 border-indigo-300 font-semibold px-3 py-1">
-                        4 Modes
-                      </Badge>
-                    </div>
-                    <CardTitle className="text-2xl font-bold text-indigo-900 transition-colors mb-3">
-                      🎯 Debate Modes
-                    </CardTitle>
-                    <CardDescription className="text-indigo-600 transition-colors text-base">
-                      Choose your competition style and challenge level
-                    </CardDescription>
-                  </CardHeader>
-                  
-                  <CardContent className="space-y-4 relative z-10 px-6">
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onStartDebate) : onStartDebate()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-gray-50 hover:to-slate-50 transition-all duration-300 flex items-center space-x-4 border-2 border-gray-200 hover:border-gray-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-gray-700 to-gray-900 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <Bot className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-gray-800">🤖 AI Debate</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-gray-700 mt-1">Challenge our fierce AI opponent</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-gray-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                    
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onDebateLive) : onDebateLive()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-indigo-50 hover:to-blue-50 transition-all duration-300 flex items-center space-x-4 border-2 border-indigo-200 hover:border-indigo-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-indigo-500 to-blue-500 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <Users className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-indigo-900">⚡ Live Debate</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-indigo-700 mt-1">Real-time debates with peers</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-indigo-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                    
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onJoinMUN) : onJoinMUN()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-purple-50 hover:to-indigo-50 transition-all duration-300 flex items-center space-x-4 border-2 border-purple-200 hover:border-purple-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <Globe className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-purple-900">🌍 MUN Mode</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-purple-700 mt-1">Model United Nations simulation</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-purple-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                    
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onHumanDebate) : onHumanDebate()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-emerald-50 hover:to-green-50 transition-all duration-300 flex items-center space-x-4 border-2 border-emerald-200 hover:border-emerald-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-green-500 to-emerald-500 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <Eye className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-emerald-900">👥 Human vs Human</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-emerald-700 mt-1">Watch and learn from others</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-emerald-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                  </CardContent>
-                </Card>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Debate Modes - Modern Glass Card */}
+                <div className="relative">
+                  {/* Main Card */}
+                  <Card className="relative h-full backdrop-blur-xl bg-white/70 border-0 shadow-2xl shadow-indigo-500/10 rounded-3xl overflow-hidden">
+                    {/* Glassmorphism Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-indigo-500/5 rounded-3xl"></div>
 
-                {/* Activities & Learning Card */}
-                <Card className="relative overflow-hidden border-2 border-purple-200 bg-gradient-to-br from-purple-50 via-pink-50 to-white backdrop-blur-sm min-h-[480px]">
-                  <div className="absolute inset-0 bg-gradient-to-br from-purple-500 to-pink-500 opacity-0"></div>
-                  <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0"></div>
-                  
-                  <CardHeader className="relative z-10 pb-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="relative">
-                        <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full blur-lg opacity-30"></div>
-                        <div className="relative bg-gradient-to-r from-purple-500 to-pink-500 p-4 rounded-xl shadow-lg">
-                          <BookOpen className="h-7 w-7 text-white" />
+                    <CardContent className="relative z-10 p-8 h-full flex flex-col">
+                      {/* Header */}
+                      <div class="text-center mb-8">
+                        <div className="relative inline-block mb-6">
+                          <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl blur-lg opacity-30 animate-pulse"></div>
+                          <div className="relative bg-gradient-to-br from-indigo-500 to-purple-600 p-4 rounded-2xl shadow-lg">
+                            <Target className="h-10 w-10 text-white" />
+                          </div>
                         </div>
+                        <h3 className="text-2xl font-bold text-gray-900 mb-3">
+                          🎯 Debate Arena
+                        </h3>
+                        <p className="text-gray-600">
+                          Master different debate formats and challenge levels
+                        </p>
                       </div>
-                      <Badge variant="outline" className="bg-purple-100 text-purple-700 border-purple-300 font-semibold px-3 py-1">
-                        Learn & Grow
-                      </Badge>
-                    </div>
-                    <CardTitle className="text-2xl font-bold text-purple-900 transition-colors mb-3">
-                      📚 Activities & Learning
-                    </CardTitle>
-                    <CardDescription className="text-purple-600 transition-colors text-base">
-                      Enhance your speaking and debate skills
-                    </CardDescription>
-                  </CardHeader>
-                  
-                  <CardContent className="space-y-4 relative z-10 px-6">
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onPublicSpeaking) : onPublicSpeaking()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 transition-all duration-300 flex items-center space-x-4 border-2 border-purple-200 hover:border-purple-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-indigo-400 to-purple-400 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <Mic className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-purple-900">🎭 Public Speaking</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-purple-700 mt-1">JAM sessions & group discussions</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-purple-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                    
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onResources) : onResources()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50 transition-all duration-300 flex items-center space-x-4 border-2 border-indigo-200 hover:border-indigo-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <BookOpen className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-indigo-900">📚 Resources</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-indigo-700 mt-1">Rules, techniques & guides</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-indigo-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                    
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onDebatesHub) : onDebatesHub()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 transition-all duration-300 flex items-center space-x-4 border-2 border-blue-200 hover:border-blue-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-indigo-500 to-blue-500 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <Newspaper className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-blue-900">📰 Debates Hub</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-blue-700 mt-1">Articles, videos & insights</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-blue-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                  </CardContent>
-                </Card>
 
-                {/* Manage & Track Card */}
-                <Card className="relative overflow-hidden border-2 border-teal-200 bg-gradient-to-br from-teal-50 via-cyan-50 to-white backdrop-blur-sm min-h-[480px]">
-                  <div className="absolute inset-0 bg-gradient-to-br from-teal-500 to-cyan-500 opacity-0"></div>
-                  <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0"></div>
-                  
-                  <CardHeader className="relative z-10 pb-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="relative">
-                        <div className="absolute inset-0 bg-gradient-to-r from-teal-500 to-cyan-500 rounded-full blur-lg opacity-30"></div>
-                        <div className="relative bg-gradient-to-r from-teal-500 to-cyan-500 p-4 rounded-xl shadow-lg">
-                          <Settings className="h-7 w-7 text-white" />
+                      {/* Feature Buttons */}
+                      <div className="space-y-3 flex-1">
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onStartDebate) : onStartDebate()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-gray-50 to-slate-50 hover:from-indigo-50 hover:to-purple-50 rounded-2xl p-4 transition-all duration-300 border border-gray-200 hover:border-indigo-300 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-slate-700 to-gray-900 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <Bot className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-indigo-800">🤖 Debate with Gabbar</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-indigo-600">Challenge advanced AI</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-indigo-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onDebateLive) : onDebateLive()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-indigo-50 to-purple-50 hover:from-indigo-100 hover:to-purple-100 rounded-2xl p-4 transition-all duration-300 border border-indigo-200 hover:border-indigo-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-indigo-500 to-purple-600 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <Users className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-purple-800">⚡ Live Arena</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-purple-600">Real-time competitions</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-purple-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onJoinMUN) : onJoinMUN()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100 rounded-2xl p-4 transition-all duration-300 border border-purple-200 hover:border-purple-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-purple-600 to-pink-600 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <Globe className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-pink-800">🌍 MUN World</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-pink-600">Global simulations</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-pink-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
+
+                        {/* Expandable Content */}
+                        <div className={`space-y-3 transition-all duration-300 overflow-hidden ${
+                          expandedCards.debateArena ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                        }`}>
+                          <button 
+                            onClick={() => requireAuth ? requireAuth(onHumanDebate) : onHumanDebate()}
+                            className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-emerald-50 to-green-50 hover:from-emerald-100 hover:to-green-100 rounded-2xl p-4 transition-all duration-300 border border-emerald-200 hover:border-emerald-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                          >
+                            <div className="flex items-center space-x-4">
+                              <div className="bg-gradient-to-br from-green-500 to-emerald-500 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                                <Eye className="h-5 w-5 text-white" />
+                              </div>
+                              <div className="flex-1 text-left">
+                                <p className="font-semibold text-gray-900 group-hover/btn:text-emerald-800">👥 Human vs Human</p>
+                                <p className="text-sm text-gray-600 group-hover/btn:text-emerald-600">Watch and learn from others</p>
+                              </div>
+                              <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-emerald-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                            </div>
+                          </button>
                         </div>
+
+                        {/* Show More/Less Button */}
+                        <button 
+                          onClick={() => toggleCardExpansion('debateArena')}
+                          className="w-full group/more relative overflow-hidden bg-gradient-to-r from-gray-100 to-slate-100 hover:from-indigo-100 hover:to-purple-100 rounded-2xl p-3 transition-all duration-300 border border-gray-300 hover:border-indigo-400 shadow-sm hover:shadow-md mt-4"
+                        >
+                          <div className="flex items-center justify-center space-x-2">
+                            <span className="text-sm font-medium text-gray-700 group-hover/more:text-indigo-700">
+                              {expandedCards.debateArena ? 'Show Less' : 'Show More'}
+                            </span>
+                            {expandedCards.debateArena ? (
+                              <ChevronUp className="h-4 w-4 text-gray-600 group-hover/more:text-indigo-600 transition-all duration-300" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4 text-gray-600 group-hover/more:text-indigo-600 transition-all duration-300" />
+                            )}
+                          </div>
+                        </button>
                       </div>
-                      <Badge variant="outline" className="bg-teal-100 text-teal-700 border-teal-300 font-semibold px-3 py-1">
-                        Organize
-                      </Badge>
-                    </div>
-                    <CardTitle className="text-2xl font-bold text-teal-900 transition-colors mb-3">
-                      ⚙️ Manage & Track
-                    </CardTitle>
-                    <CardDescription className="text-teal-600 transition-colors text-base">
-                      Organize debates and track your progress
-                    </CardDescription>
-                  </CardHeader>
-                  
-                  <CardContent className="space-y-4 relative z-10 px-6">
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onCreateDebateRoom) : onCreateDebateRoom()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-teal-50 hover:to-cyan-50 transition-all duration-300 flex items-center space-x-4 border-2 border-teal-200 hover:border-teal-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-teal-500 to-cyan-500 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <Settings className="h-6 w-6 text-white" />
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Learning Hub - Modern Glass Card */}
+                <div className="relative">
+                  {/* Main Card */}
+                  <Card className="relative h-full backdrop-blur-xl bg-white/70 border-0 shadow-2xl shadow-emerald-500/10 rounded-3xl overflow-hidden">
+                    {/* Glassmorphism Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-emerald-500/5 rounded-3xl"></div>
+
+                    <CardContent className="relative z-10 p-8 h-full flex flex-col">
+                      {/* Header */}
+                      <div className="text-center mb-8">
+                        <div className="relative inline-block mb-6">
+                          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl blur-lg opacity-30 animate-pulse"></div>
+                          <div className="relative bg-gradient-to-br from-emerald-500 to-teal-600 p-4 rounded-2xl shadow-lg">
+                            <Brain className="h-10 w-10 text-white" />
+                          </div>
+                        </div>
+                        <h3 className="text-2xl font-bold text-gray-900 mb-3">
+                          🧠 Skill Builder
+                        </h3>
+                        <p className="text-gray-600">
+                          Enhance speaking skills and build confidence
+                        </p>
                       </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-teal-900">🏛️ Create Room</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-teal-700 mt-1">Custom topics & debate formats</p>
+
+                      {/* Feature Buttons */}
+                      <div className="space-y-3 flex-1">
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onPublicSpeaking) : onPublicSpeaking()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 rounded-2xl p-4 transition-all duration-300 border border-emerald-200 hover:border-emerald-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <Mic className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-emerald-800">🎙️ Speaking Lab</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-emerald-600">JAM & presentations</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-emerald-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onResources) : onResources()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 rounded-2xl p-4 transition-all duration-300 border border-blue-200 hover:border-blue-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <BookOpen className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-blue-800">📚 Knowledge Base</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-blue-600">Guides & techniques</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-blue-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onDebatesHub) : onDebatesHub()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-cyan-50 to-blue-50 hover:from-cyan-100 hover:to-blue-100 rounded-2xl p-4 transition-all duration-300 border border-cyan-200 hover:border-cyan-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-cyan-500 to-blue-600 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <Newspaper className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-cyan-800">📰 Content Hub</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-cyan-600">Articles & insights</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-cyan-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
                       </div>
-                      <div className="text-gray-400 group-hover/btn:text-teal-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Progress Tracker - Modern Glass Card */}
+                <div className="relative">
+                  {/* Main Card */}
+                  <Card className="relative h-full backdrop-blur-xl bg-white/70 border-0 shadow-2xl shadow-orange-500/10 rounded-3xl overflow-hidden">
+                    {/* Glassmorphism Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-orange-500/5 rounded-3xl"></div>
+
+                    <CardContent className="relative z-10 p-8 h-full flex flex-col">
+                      {/* Header */}
+                      <div className="text-center mb-8">
+                        <div className="relative inline-block mb-6">
+                          <div className="absolute inset-0 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl blur-lg opacity-30 animate-pulse"></div>
+                          <div className="relative bg-gradient-to-br from-orange-500 to-red-600 p-4 rounded-2xl shadow-lg">
+                            <TrendingUp className="h-10 w-10 text-white" />
+                          </div>
+                        </div>
+                        <h3 className="text-2xl font-bold text-gray-900 mb-3">
+                          📈 Progress Hub
+                        </h3>
+                        <p className="text-gray-600">
+                          Track achievements and organize your journey
+                        </p>
                       </div>
-                    </button>
-                    
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onDebateHistory) : onDebateHistory()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-purple-50 hover:to-indigo-50 transition-all duration-300 flex items-center space-x-4 border-2 border-purple-200 hover:border-purple-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-purple-500 to-indigo-500 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <History className="h-6 w-6 text-white" />
+
+                      {/* Feature Buttons */}
+                      <div className="space-y-3 flex-1">
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onCreateDebateRoom) : onCreateDebateRoom()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-orange-50 to-red-50 hover:from-orange-100 hover:to-red-100 rounded-2xl p-4 transition-all duration-300 border border-orange-200 hover:border-orange-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-orange-500 to-red-600 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <Settings className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-orange-800">🏛️ Create Room</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-orange-600">Custom formats</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-orange-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onDebateHistory) : onDebateHistory()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100 rounded-2xl p-4 transition-all duration-300 border border-purple-200 hover:border-purple-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-purple-500 to-pink-600 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <History className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-purple-800">📜 My History</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-purple-600">Past performances</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-purple-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={() => requireAuth ? requireAuth(onViewEvents) : onViewEvents()}
+                          className="w-full group/btn relative overflow-hidden bg-gradient-to-r from-indigo-50 to-purple-50 hover:from-indigo-100 hover:to-purple-100 rounded-2xl p-4 transition-all duration-300 border border-indigo-200 hover:border-indigo-400 shadow-sm hover:shadow-lg transform hover:scale-[1.02]"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-gradient-to-br from-indigo-500 to-purple-600 p-3 rounded-xl shadow-lg group-hover/btn:shadow-xl transition-all duration-300 group-hover/btn:scale-110">
+                              <Calendar className="h-5 w-5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-gray-900 group-hover/btn:text-indigo-800">🎪 Events</p>
+                              <p className="text-sm text-gray-600 group-hover/btn:text-indigo-600">Tournaments</p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-gray-400 group-hover/btn:text-indigo-600 transition-all duration-300 group-hover/btn:translate-x-1" />
+                          </div>
+                        </button>
                       </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-purple-900">📜 Debate History</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-purple-700 mt-1">Review past performances</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-purple-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                    
-                    <button 
-                      onClick={() => requireAuth ? requireAuth(onViewEvents) : onViewEvents()}
-                      className="w-full text-left p-5 rounded-xl hover:bg-gradient-to-r hover:from-cyan-50 hover:to-blue-50 transition-all duration-300 flex items-center space-x-4 border-2 border-cyan-200 hover:border-cyan-400 hover:shadow-lg transform hover:scale-102 group/btn"
-                    >
-                      <div className="bg-gradient-to-r from-indigo-500 to-cyan-500 p-3 rounded-xl shadow-md group-hover/btn:shadow-lg transition-all duration-300">
-                        <Calendar className="h-6 w-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-base text-gray-900 group-hover/btn:text-cyan-900">🎪 Events</p>
-                        <p className="text-sm text-gray-600 group-hover/btn:text-cyan-700 mt-1">Competitions & tournaments</p>
-                      </div>
-                      <div className="text-gray-400 group-hover/btn:text-cyan-600 transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
-                    </button>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
             </div>
 
@@ -452,8 +500,7 @@ const StudentDashboard = ({
                       Start AI Debate
                     </Button>
                     <Button 
-                      variant="outline" 
-                      className="border-white text-white hover:bg-white hover:text-indigo-600 font-medium px-6"
+                      className="bg-white text-indigo-600 hover:bg-gray-100 font-medium px-6"
                       onClick={() => requireAuth ? requireAuth(onDebateLive) : onDebateLive()}
                     >
                       Join Live Room
