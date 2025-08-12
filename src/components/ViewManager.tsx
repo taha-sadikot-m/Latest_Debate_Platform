@@ -70,6 +70,8 @@ interface ViewManagerProps {
     handleInstantDebateBack: () => void;
     handleInstantDebateComplete: (config: any, messages: any[]) => void;
   };
+  requireAuth?: (callback: () => void) => void;
+  isAuthenticated?: boolean;
 }
 
 const ViewManager = ({
@@ -86,7 +88,9 @@ const ViewManager = ({
   selectedLanguage,
   selectedDebateFormat,
   instantDebateConfig,
-  handlers
+  handlers,
+  requireAuth,
+  isAuthenticated
 }: ViewManagerProps) => {
   const renderView = () => {
     switch (currentView) {
@@ -96,6 +100,8 @@ const ViewManager = ({
             userRole={userRole}
             userTokens={userTokens}
             handlers={handlers}
+            requireAuth={requireAuth}
+            isAuthenticated={isAuthenticated}
           />
         );
 

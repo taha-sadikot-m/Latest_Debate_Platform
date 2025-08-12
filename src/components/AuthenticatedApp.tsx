@@ -1,6 +1,7 @@
 
 // @ts-nocheck
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navigation from '@/components/Navigation';
 import ViewManager from '@/components/ViewManager';
 import { useAppHandlers } from '@/hooks/useAppHandlers';
@@ -21,8 +22,13 @@ interface Topic {
   };
 }
 
-const AuthenticatedApp = () => {
+interface AuthenticatedAppProps {
+  isAuthenticated: boolean;
+}
+
+const AuthenticatedApp = ({ isAuthenticated }: AuthenticatedAppProps) => {
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const [userRole, setUserRole] = useState<'student' | 'teacher'>('student');
   const [userTokens, setUserTokens] = useState(156);
   const [currentView, setCurrentView] = useState<string>('dashboard');
@@ -44,6 +50,15 @@ const AuthenticatedApp = () => {
     theme?: string;
   } | null>(null);
 
+  // Function to check authentication and redirect to login if needed
+  const requireAuth = (callback: () => void) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    callback();
+  };
+
   const handlers = useAppHandlers({
     setCurrentView,
     setSelectedDifficulty,
@@ -60,7 +75,7 @@ const AuthenticatedApp = () => {
   });
 
   const handleGetPremium = () => {
-    setCurrentView('pricing');
+    requireAuth(() => setCurrentView('pricing'));
   };
 
   return (
@@ -72,6 +87,7 @@ const AuthenticatedApp = () => {
         onGetPremium={handleGetPremium}
         onSignOut={signOut}
         user={user}
+        isAuthenticated={isAuthenticated}
       />
       
       <main className="animate-fade-in">
@@ -90,6 +106,8 @@ const AuthenticatedApp = () => {
           selectedDebateFormat={selectedDebateFormat}
           instantDebateConfig={instantDebateConfig}
           handlers={handlers}
+          requireAuth={requireAuth}
+          isAuthenticated={isAuthenticated}
         />
       </main>
     </div>

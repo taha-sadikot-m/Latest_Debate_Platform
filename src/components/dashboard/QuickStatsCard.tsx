@@ -5,22 +5,23 @@ import { Trophy, Target, TrendingUp, Star } from 'lucide-react';
 interface QuickStatsCardProps {
   userTokens: number;
   onViewTokens: () => void;
+  isAuthenticated?: boolean;
 }
 
-const QuickStatsCard = ({ userTokens, onViewTokens }: QuickStatsCardProps) => {
+const QuickStatsCard = ({ userTokens, onViewTokens, isAuthenticated = true }: QuickStatsCardProps) => {
   const stats = [
     {
       icon: Trophy,
-      value: userTokens,
+      value: isAuthenticated ? userTokens : 'Demo',
       label: 'Tokens Earned',
       bgColor: 'bg-yellow-100',
       iconColor: 'text-yellow-600',
-      clickable: true,
+      clickable: isAuthenticated,
       onClick: onViewTokens
     },
     {
       icon: Target,
-      value: 23,
+      value: isAuthenticated ? 23 : 'Sign in',
       label: 'Debates Won',
       bgColor: 'bg-blue-100',
       iconColor: 'text-blue-600',
@@ -28,7 +29,7 @@ const QuickStatsCard = ({ userTokens, onViewTokens }: QuickStatsCardProps) => {
     },
     {
       icon: TrendingUp,
-      value: 8.5,
+      value: isAuthenticated ? 8.5 : 'to track',
       label: 'Avg Freud Score',
       bgColor: 'bg-green-100',
       iconColor: 'text-green-600',
@@ -36,7 +37,7 @@ const QuickStatsCard = ({ userTokens, onViewTokens }: QuickStatsCardProps) => {
     },
     {
       icon: Star,
-      value: 12,
+      value: isAuthenticated ? 12 : 'progress',
       label: 'Badges Earned',
       bgColor: 'bg-purple-100',
       iconColor: 'text-purple-600',

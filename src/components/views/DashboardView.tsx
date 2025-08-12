@@ -21,9 +21,11 @@ interface DashboardViewProps {
     handleInstantDebate: () => void;
     handleAICoach: () => void;
   };
+  requireAuth?: (callback: () => void) => void;
+  isAuthenticated?: boolean;
 }
 
-const DashboardView = ({ userRole, userTokens, handlers }: DashboardViewProps) => {
+const DashboardView = ({ userRole, userTokens, handlers, requireAuth, isAuthenticated }: DashboardViewProps) => {
   return userRole === 'student' ? (
     <StudentDashboard 
       userTokens={userTokens} 
@@ -40,6 +42,8 @@ const DashboardView = ({ userRole, userTokens, handlers }: DashboardViewProps) =
       onDebateHistory={handlers.handleDebateHistory}
       onInstantDebate={handlers.handleInstantDebate}
       onAICoach={handlers.handleAICoach}
+      requireAuth={requireAuth}
+      isAuthenticated={isAuthenticated}
     />
   ) : (
     <TeacherDashboard />

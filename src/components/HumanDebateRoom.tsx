@@ -28,7 +28,8 @@ import {
   User,
   Video,
   Camera,
-  CameraOff
+  CameraOff,
+  RefreshCw
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { debateHistoryService } from '@/services/temporaryDebateHistoryService';
@@ -39,6 +40,9 @@ import type {
   RoomUser 
 } from '@/types/debate';
 import { createClient } from '@supabase/supabase-js';
+// Add imports for modular video utilities
+import PeerConnection from '@/lib/PeerConnection';
+import MediaDevice from '@/lib/MediaDevice.js';
 
 const supabaseUrl = 'https://wyxrtubbrxttmnpyrrae.supabase.co';
 const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5eHJ0dWJicnh0dG1ucHlycmFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE0NTY1MjQsImV4cCI6MjA2NzAzMjUyNH0.tF_KUO6do5K6G395hHMXxULTMWdKXMquRmBavw4xL0Y';
@@ -87,7 +91,9 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStreams, setRemoteStreams] = useState<{ [userId: string]: MediaStream }>({});
   const [isCameraOn, setIsCameraOn] = useState(false);
-  const peerConnectionsRef = useRef<{ [userId: string]: RTCPeerConnection }>({});
+  // Replace peerConnectionsRef and related logic with modular PeerConnection usage
+  const peerConnectionsRef = useRef<{ [userId: string]: any }>({});
+  const localMediaDeviceRef = useRef<any>(null);
   const userId = currentUser?.id || `user_${Date.now()}`;
   
   // Add preRoom state
@@ -108,13 +114,80 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
   // Add local audio mute state
   const [isMicOn, setIsMicOn] = useState(true);
 
-  // Mute/unmute handler
-  const handleToggleMic = () => {
-    if (localStream) {
-      localStream.getAudioTracks().forEach(track => {
-        track.enabled = !isMicOn;
+  // Refactor camera/mic toggle logic to use MediaDevice
+  const handleToggleCamera = async () => {
+    // Enforce only two debaters (FOR/AGAINST) can have camera on
+    const isDebater = selectedSide === 'FOR' || selectedSide === 'AGAINST';
+    if (!isDebater) {
+      toast({
+        title: 'Role Restriction',
+        description: 'Only debaters (FOR/AGAINST) can turn on their camera.',
+        variant: 'destructive',
       });
-      setIsMicOn(!isMicOn);
+      return;
+    }
+    // Count active debater cameras (excluding self if camera is off)
+    const activeDebaterCameras = participants.filter(
+      p => (p.side === 'FOR' || p.side === 'AGAINST') && cameraStates[p.id] && p.id !== currentUser?.id
+    ).length + (isCameraOn ? 1 : 0);
+    if (!isCameraOn && activeDebaterCameras >= 2) {
+      toast({
+        title: 'Camera Limit Reached',
+        description: 'Two debaters are already using their cameras. Please wait for one to turn off theirs.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!isCameraOn) {
+      if (!localMediaDeviceRef.current) {
+        localMediaDeviceRef.current = new MediaDevice();
+      }
+      localMediaDeviceRef.current.on('stream', (stream: MediaStream) => {
+        setLocalStream(stream);
+        setIsCameraOn(true);
+        setIsMicOn(true);
+        setCameraError(null);
+        // For all peer connections, replace video track
+        Object.entries(peerConnectionsRef.current).forEach(([remoteUserId, pc]) => {
+          const videoTrack = stream.getVideoTracks()[0];
+          if (videoTrack && sendersRef.current[remoteUserId]?.video) {
+            sendersRef.current[remoteUserId].video?.replaceTrack(videoTrack);
+          } else if (videoTrack && pc.pc) {
+            // If no sender yet, add it
+            const sender = pc.pc.addTrack(videoTrack, stream);
+            if (!sendersRef.current[remoteUserId]) sendersRef.current[remoteUserId] = {};
+            sendersRef.current[remoteUserId].video = sender;
+          }
+        });
+      }).start();
+    } else {
+      if (localMediaDeviceRef.current) {
+        localMediaDeviceRef.current.stop();
+        setLocalStream(null);
+      }
+      setIsCameraOn(false);
+      setIsMicOn(true);
+      setCameraError(null);
+      // For all peer connections, replace video track with null
+      Object.entries(peerConnectionsRef.current).forEach(([remoteUserId, pc]) => {
+        if (sendersRef.current[remoteUserId]?.video) {
+          sendersRef.current[remoteUserId].video?.replaceTrack(null);
+        }
+      });
+    }
+  };
+
+  const handleToggleMic = () => {
+    if (localMediaDeviceRef.current) {
+      localMediaDeviceRef.current.toggle('Audio');
+      setIsMicOn((prev) => !prev);
+      // For all peer connections, toggle audio track enabled
+      Object.entries(peerConnectionsRef.current).forEach(([remoteUserId, pc]) => {
+        if (sendersRef.current[remoteUserId]?.audio) {
+          const track = sendersRef.current[remoteUserId].audio?.track;
+          if (track) track.enabled = !isMicOn;
+        }
+      });
     }
   };
 
@@ -144,76 +217,66 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
     URL.revokeObjectURL(url);
   };
 
-  // Place createPeerConnection at the very top, before any useEffect
+  // Refactor peer connection creation to use PeerConnection class
   function createPeerConnection(remoteUserId: string) {
-    const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-      ]
-    });
-
-    // Determine polite for this connection
+    const pc = new PeerConnection(remoteUserId);
+    // Polite: true if our id > remote id (string compare)
     politeRef.current[remoteUserId] = currentUser && currentUser.id > remoteUserId;
     makingOfferRef.current[remoteUserId] = false;
     ignoreOfferRef.current[remoteUserId] = false;
+    iceCandidateBufferRef.current[remoteUserId] = [];
 
-    pc.onicecandidate = (event) => {
-      if (event.candidate && channelRef.current && currentUser) {
+    // Forward local ICE candidates to signaling
+    pc.on('icecandidate', (candidate: RTCIceCandidate) => {
+      if (candidate && channelRef.current && currentUser) {
         channelRef.current.send({
           type: 'broadcast',
           event: 'ice-candidate',
-          payload: { from: currentUser.id, to: remoteUserId, candidate: event.candidate }
+          payload: { from: currentUser.id, to: remoteUserId, candidate }
         });
-        console.log(`[${currentUser.id}] Sent ICE candidate to ${remoteUserId}`);
       }
-    };
-    pc.ontrack = (event) => {
-      setRemoteStreams(prev => ({ ...prev, [remoteUserId]: event.streams[0] }));
-      console.log(`[${currentUser.id}] Received remote track from ${remoteUserId}`);
-      if (event.streams[0]) {
-        console.log('Remote stream tracks:', event.streams[0].getTracks());
+    });
+    // Handle remote stream
+    pc.on('peerStream', (stream: MediaStream) => {
+      setRemoteStreams(prev => ({ ...prev, [remoteUserId]: stream }));
+    });
+    // negotiationneeded for perfect negotiation
+    if (pc.pc) {
+      pc.pc.onnegotiationneeded = async () => {
+        try {
+          makingOfferRef.current[remoteUserId] = true;
+          const offer = await pc.pc.createOffer();
+          if (pc.pc.signalingState !== 'stable') return;
+          await pc.pc.setLocalDescription(offer);
+          if (channelRef.current && currentUser) {
+            channelRef.current.send({
+              type: 'broadcast',
+              event: 'video-offer',
+              payload: { from: currentUser.id, to: remoteUserId, offer }
+            });
+          }
+        } catch (err) {
+          // ignore
+        } finally {
+          makingOfferRef.current[remoteUserId] = false;
+        }
+      };
+    }
+    // Start connection if local stream is available
+    if (localStream) {
+      // Add audio first, then video (fixed order)
+      let audioTrack = localStream.getAudioTracks()[0];
+      let videoTrack = localStream.getVideoTracks()[0];
+      sendersRef.current[remoteUserId] = {};
+      if (audioTrack) {
+        const sender = pc.pc?.addTrack(audioTrack, localStream);
+        if (sender) sendersRef.current[remoteUserId].audio = sender;
       }
-    };
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
-        setRemoteStreams(prev => {
-          const copy = { ...prev };
-          delete copy[remoteUserId];
-          return copy;
-        });
-        console.log(`[${currentUser.id}] Connection to ${remoteUserId} closed/disconnected`);
-      }
-    };
-    // Only add local tracks if localStream exists and camera is on
-    if (localStream && isCameraOn) {
-      const tracks = localStream.getTracks();
-      if (tracks) {
-        tracks.forEach(track => {
-          pc.addTrack(track, localStream);
-          console.log(`[${currentUser.id}] Added local ${track.kind} track to ${remoteUserId}`);
-        });
+      if (videoTrack) {
+        const sender = pc.pc?.addTrack(videoTrack, localStream);
+        if (sender) sendersRef.current[remoteUserId].video = sender;
       }
     }
-    // --- Perfect Negotiation Pattern: onnegotiationneeded ---
-    pc.onnegotiationneeded = async () => {
-      try {
-        makingOfferRef.current[remoteUserId] = true;
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        if (channelRef.current && currentUser) {
-          channelRef.current.send({
-            type: 'broadcast',
-            event: 'video-offer',
-            payload: { from: currentUser.id, to: remoteUserId, offer }
-          });
-          console.log(`[${currentUser.id}] Sent offer to ${remoteUserId} (onnegotiationneeded)`);
-        }
-      } catch (err) {
-        console.error(`[${currentUser?.id}] Negotiation error with ${remoteUserId}:`, err);
-      } finally {
-        makingOfferRef.current[remoteUserId] = false;
-      }
-    };
     return pc;
   }
 
@@ -868,46 +931,56 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
   const politeRef = useRef<{ [userId: string]: boolean }>({});
   const makingOfferRef = useRef<{ [userId: string]: boolean }>({});
   const ignoreOfferRef = useRef<{ [userId: string]: boolean }>({});
+  const iceCandidateBufferRef = useRef<{ [userId: string]: RTCIceCandidateInit[] }>({});
+  const sendersRef = useRef<{ [userId: string]: { audio?: RTCRtpSender, video?: RTCRtpSender } }>({});
 
   // --- WebRTC signaling and mesh logic ---
+  // Refactor signaling event handlers to use PeerConnection API
   useEffect(() => {
     if (!channelRef.current || !channelReady || !currentUser) return;
 
-    // --- Signaling handlers ---
     const handleVideoOffer = async ({ payload }: any) => {
       const { from, offer } = payload;
       if (from === currentUser.id) return;
       let pc = peerConnectionsRef.current[from];
-
-      // If the connection is not in a valid state, reset it
-      if (!pc || (pc.signalingState !== 'stable' && pc.signalingState !== 'have-remote-offer')) {
-        if (pc) {
-          pc.close();
-          delete peerConnectionsRef.current[from];
-          setRemoteStreams(prev => {
-            const copy = { ...prev };
-            delete copy[from];
-            return copy;
-          });
-          console.warn(`[${currentUser.id}] Resetting peer connection to ${from} due to invalid state: ${pc.signalingState}`);
-        }
+      if (!pc) {
         pc = createPeerConnection(from);
         peerConnectionsRef.current[from] = pc;
       }
-
+      const polite = politeRef.current[from];
+      const makingOffer = makingOfferRef.current[from];
+      // Offer collision detection
+      const offerCollision = makingOffer || (pc.pc && pc.pc.signalingState !== 'stable');
+      if (!polite && offerCollision) {
+        // Impolite peer ignores offer
+        ignoreOfferRef.current[from] = true;
+        return;
+      }
+      ignoreOfferRef.current[from] = false;
       try {
-        await pc.setRemoteDescription(new RTCSessionDescription(offer));
-        console.log(`[${currentUser.id}] Set remote offer from ${from}`);
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        channelRef.current.send({
-          type: 'broadcast',
-          event: 'video-answer',
-          payload: { from: currentUser.id, to: from, answer }
-        });
-        console.log(`[${currentUser.id}] Sent answer to ${from}`);
+        if (offerCollision && polite) {
+          // Polite peer rolls back and accepts remote offer
+          await pc.pc?.setLocalDescription({ type: 'rollback' });
+        }
+        await pc.setRemoteDescription(offer);
+        // Flush buffered ICE candidates
+        if (iceCandidateBufferRef.current[from]) {
+          for (const candidate of iceCandidateBufferRef.current[from]) {
+            await pc.addIceCandidate(candidate);
+          }
+          iceCandidateBufferRef.current[from] = [];
+        }
+        const answer = await pc.pc?.createAnswer();
+        if (answer) {
+          await pc.pc?.setLocalDescription(answer);
+          channelRef.current.send({
+            type: 'broadcast',
+            event: 'video-answer',
+            payload: { from: currentUser.id, to: from, answer }
+          });
+        }
       } catch (err) {
-        console.error(`[${currentUser.id}] Error handling offer from ${from}:`, err);
+        // ignore
       }
     };
 
@@ -915,12 +988,25 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
       const { from, answer } = payload;
       if (from === currentUser.id) return;
       const pc = peerConnectionsRef.current[from];
-      if (pc) {
+      if (pc && pc.pc) {
         try {
-          await pc.setRemoteDescription(new RTCSessionDescription(answer));
-          console.log(`[${currentUser.id}] Set remote answer from ${from}`);
+          // Only set remote answer if NOT in 'stable' state
+          if (pc.pc.signalingState !== 'stable') {
+            await pc.setRemoteDescription(answer);
+            // Flush buffered ICE candidates
+            if (iceCandidateBufferRef.current[from]) {
+              for (const candidate of iceCandidateBufferRef.current[from]) {
+                await pc.addIceCandidate(candidate);
+              }
+              iceCandidateBufferRef.current[from] = [];
+            }
+          } else {
+            // Ignore unexpected answer
+            console.log('Ignoring answer: connection already stable');
+          }
         } catch (err) {
-          console.error(`[${currentUser.id}] Error handling answer from ${from}:`, err);
+          // Optionally log error
+          console.error('Error setting remote answer:', err);
         }
       }
     };
@@ -930,11 +1016,12 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
       if (from === currentUser.id) return;
       const pc = peerConnectionsRef.current[from];
       if (pc && candidate) {
-        try {
-          await pc.addIceCandidate(new RTCIceCandidate(candidate));
-          console.log(`[${currentUser.id}] Added ICE candidate from ${from}`);
-        } catch (e) {
-          console.error(`[${currentUser.id}] Error adding ICE candidate from ${from}:`, e);
+        // Always buffer ICE candidates until remoteDescription is set
+        if (pc.pc && pc.pc.remoteDescription && pc.pc.remoteDescription.type) {
+          await pc.addIceCandidate(candidate);
+        } else {
+          if (!iceCandidateBufferRef.current[from]) iceCandidateBufferRef.current[from] = [];
+          iceCandidateBufferRef.current[from].push(candidate);
         }
       }
     };
@@ -944,7 +1031,7 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
       const { userId } = payload;
       const pc = peerConnectionsRef.current[userId];
       if (pc) {
-        pc.close();
+        pc.stop();
         delete peerConnectionsRef.current[userId];
         setRemoteStreams(prev => {
           const copy = { ...prev };
@@ -963,88 +1050,88 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
     return undefined;
   }, [channelReady, currentUser, localStream]);
 
-  // 1. Only FOR and AGAINST can start camera
-  const canSendVideo = selectedSide === 'FOR' || selectedSide === 'AGAINST';
-
-  // 2. Only FOR/AGAINST users can send video, all others only receive
-  // In peer connection logic, only create/send video if canSendVideo is true
-  // In useEffect for peer connection management:
+  // Update mesh connection logic for full connectivity
   useEffect(() => {
     if (!currentUser) return;
-    // Only connect to FOR/AGAINST users
-    const debaterIds = participants.filter(p => p.side === 'FOR' || p.side === 'AGAINST').map(p => p.id);
-    debaterIds.forEach((userId) => {
-      if (userId !== currentUser.id) {
-        if (!peerConnectionsRef.current[userId]) {
-          const pc = createPeerConnection(userId);
-          peerConnectionsRef.current[userId] = pc;
-          // Only send video if canSendVideo
-          if (canSendVideo) {
-            pc.createOffer().then(offer => {
-              pc.setLocalDescription(offer);
-              if (channelRef.current) {
+    // Create peer connections for ALL other users, not just debaters
+    const allOtherUserIds = participants.filter(p => p.id !== currentUser.id).map(p => p.id);
+    allOtherUserIds.forEach((userId) => {
+      if (!peerConnectionsRef.current[userId]) {
+        const pc = createPeerConnection(userId);
+        peerConnectionsRef.current[userId] = pc;
+        // Add local tracks if camera is on
+        if (isCameraOn && localStream) {
+          // Add audio first, then video (fixed order)
+          let audioTrack = localStream.getAudioTracks()[0];
+          let videoTrack = localStream.getVideoTracks()[0];
+          sendersRef.current[userId] = {};
+          if (audioTrack) {
+            const sender = pc.pc?.addTrack(audioTrack, localStream);
+            if (sender) sendersRef.current[userId].audio = sender;
+          }
+          if (videoTrack) {
+            const sender = pc.pc?.addTrack(videoTrack, localStream);
+            if (sender) sendersRef.current[userId].video = sender;
+          }
+          // Trigger negotiation (send offer)
+          pc.pc?.createOffer().then((offer: RTCSessionDescriptionInit) => {
+            if (pc.pc?.signalingState === 'stable') {
+              pc.pc?.setLocalDescription(offer);
+              if (channelRef.current && currentUser) {
                 channelRef.current.send({
                   type: 'broadcast',
                   event: 'video-offer',
                   payload: { from: currentUser.id, to: userId, offer }
                 });
-                console.log(`[${currentUser.id}] Sent offer to ${userId}`);
               }
-            });
-          }
+            }
+          });
         }
       }
     });
-    // Clean up connections to users who are not FOR/AGAINST
+    // Clean up connections to users who are no longer present
     Object.keys(peerConnectionsRef.current).forEach((userId) => {
-      if (!debaterIds.includes(userId)) {
+      if (!allOtherUserIds.includes(userId)) {
         const pc = peerConnectionsRef.current[userId];
-        if (pc) pc.close();
+        if (pc) pc.stop();
         delete peerConnectionsRef.current[userId];
         setRemoteStreams((prev) => {
           const copy = { ...prev };
           delete copy[userId];
           return copy;
         });
-        console.log(`[${currentUser.id}] Cleaned up connection to ${userId}`);
       }
     });
-  }, [participants, currentUser, cameraStates, localStream, isCameraOn, canSendVideo]);
+  }, [participants, currentUser, localStream, isCameraOn]);
 
-  // When local camera is toggled, add/remove tracks and renegotiate
+  // When local camera is toggled on, add tracks to all PeerConnections and trigger negotiation
   useEffect(() => {
+    if (!isCameraOn || !localStream) return;
     Object.entries(peerConnectionsRef.current).forEach(([remoteUserId, pc]) => {
-      // Remove all local video/audio senders
-      if (pc.connectionState !== 'closed' && pc.getSenders) {
-        pc.getSenders().forEach((sender) => {
-          if (sender.track && (sender.track.kind === 'video' || sender.track.kind === 'audio')) {
-            pc.removeTrack(sender);
-            // Defensive: check sender.track before accessing kind
-            const kind = sender.track ? sender.track.kind : 'unknown';
-            console.log(`[${currentUser?.id}] Removed ${kind} sender from ${remoteUserId}`);
+      // Add local tracks
+      // Add audio first, then video (fixed order)
+      let audioTrack = localStream.getAudioTracks()[0];
+      let videoTrack = localStream.getVideoTracks()[0];
+      sendersRef.current[remoteUserId] = {};
+      if (audioTrack) {
+        const sender = pc.pc?.addTrack(audioTrack, localStream);
+        if (sender) sendersRef.current[remoteUserId].audio = sender;
+      }
+      if (videoTrack) {
+        const sender = pc.pc?.addTrack(videoTrack, localStream);
+        if (sender) sendersRef.current[remoteUserId].video = sender;
+      }
+      // Trigger negotiation (send offer)
+      pc.pc?.createOffer().then(offer => {
+        if (pc.pc?.signalingState === 'stable') {
+          pc.pc?.setLocalDescription(offer);
+          if (channelRef.current && currentUser) {
+            channelRef.current.send({
+              type: 'broadcast',
+              event: 'video-offer',
+              payload: { from: currentUser.id, to: remoteUserId, offer }
+            });
           }
-        });
-      }
-      // Add new tracks if camera is on
-      if (isCameraOn && localStream) {
-        const tracks = localStream.getTracks();
-        if (tracks) {
-          tracks.forEach((track) => {
-            pc.addTrack(track, localStream);
-            console.log(`[${currentUser?.id}] Added local ${track.kind} track to ${remoteUserId}`);
-          });
-        }
-      }
-      // Renegotiate
-      pc.createOffer().then(offer => {
-        pc.setLocalDescription(offer);
-        if (channelRef.current && currentUser) {
-          channelRef.current.send({
-            type: 'broadcast',
-            event: 'video-offer',
-            payload: { from: currentUser.id, to: remoteUserId, offer }
-          });
-          console.log(`[${currentUser?.id}] Sent offer to ${remoteUserId} (camera toggle)`);
         }
       });
     });
@@ -1055,7 +1142,7 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
     if (!isCameraOn) {
       Object.keys(peerConnectionsRef.current).forEach(userId => {
         const pc = peerConnectionsRef.current[userId];
-        if (pc) pc.close();
+        if (pc) pc.stop();
         delete peerConnectionsRef.current[userId];
       });
       setRemoteStreams({});
@@ -1088,6 +1175,54 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
 
   // 1. Add camera error state
   const [cameraError, setCameraError] = useState<string | null>(null);
+
+  const canSendVideo = selectedSide === 'FOR' || selectedSide === 'AGAINST';
+
+  // --- Add Recheck Video logic ---
+  const handleRecheckVideo = () => {
+    if (!currentUser) return;
+    // For all participants except self
+    const allOtherUserIds = participants.filter(p => p.id !== currentUser.id).map(p => p.id);
+    allOtherUserIds.forEach((userId) => {
+      let pc = peerConnectionsRef.current[userId];
+      if (!pc) {
+        // Re-create missing peer connection
+        pc = createPeerConnection(userId);
+        peerConnectionsRef.current[userId] = pc;
+        // Add local tracks if camera is on
+        if (isCameraOn && localStream) {
+          // Add audio first, then video (fixed order)
+          let audioTrack = localStream.getAudioTracks()[0];
+          let videoTrack = localStream.getVideoTracks()[0];
+          sendersRef.current[userId] = {};
+          if (audioTrack) {
+            const sender = pc.pc?.addTrack(audioTrack, localStream);
+            if (sender) sendersRef.current[userId].audio = sender;
+          }
+          if (videoTrack) {
+            const sender = pc.pc?.addTrack(videoTrack, localStream);
+            if (sender) sendersRef.current[userId].video = sender;
+          }
+        }
+      }
+      // Only send offer if signalingState is 'stable'
+      if (pc && pc.pc && pc.pc.signalingState === 'stable') {
+        pc.pc.createOffer().then((offer: RTCSessionDescriptionInit) => {
+          pc.pc?.setLocalDescription(offer);
+          if (channelRef.current && currentUser) {
+            channelRef.current.send({
+              type: 'broadcast',
+              event: 'video-offer',
+              payload: { from: currentUser.id, to: userId, offer }
+            });
+          }
+        });
+      } else {
+        // Optionally, log or queue negotiation for later
+        console.log(`PeerConnection to ${userId} not stable, skipping offer`);
+      }
+    });
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
@@ -1296,35 +1431,7 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
                           <Button
                             variant={isCameraOn ? 'default' : 'outline'}
                             size="sm"
-                            onClick={async () => {
-                              if (!isCameraOn) {
-                                try {
-                                  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                                  setLocalStream(stream);
-                                  setIsCameraOn(true);
-                                  setIsMicOn(true); // Always unmute on camera start
-                                  setCameraError(null);
-                                } catch (err) {
-                                  setCameraError('Could not access your camera/mic. Please check your browser permissions.');
-                                  toast({
-                                    title: 'Camera Error',
-                                    description: 'Could not access your camera/mic.',
-                                    variant: 'destructive',
-                                  });
-                                }
-                              } else {
-                                if (localStream) {
-                                  const tracks = localStream.getTracks();
-                                  if (tracks) {
-                                    tracks.forEach(track => track.stop());
-                                  }
-                                  setLocalStream(null);
-                                }
-                                setIsCameraOn(false);
-                                setIsMicOn(true); // Reset mic state
-                                setCameraError(null);
-                              }
-                            }}
+                            onClick={handleToggleCamera}
                           >
                             {isCameraOn ? <Camera className="h-4 w-4 mr-2" /> : <CameraOff className="h-4 w-4 mr-2" />}
                             {isCameraOn ? 'Turn Off Camera' : 'Turn On Camera'}
@@ -1341,6 +1448,13 @@ const HumanDebateRoom = ({ topic, onExit, roomId }: HumanDebateRoomProps) => {
                           </Button>
                         </div>
                       )}
+                      {/* Recheck Video button for all users */}
+                      <div className="flex items-center justify-center mt-4">
+                        <Button variant="outline" size="sm" onClick={handleRecheckVideo}>
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                          Recheck Video
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 )}

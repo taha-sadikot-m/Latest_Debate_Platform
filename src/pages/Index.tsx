@@ -1,19 +1,9 @@
 
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
 import AuthenticatedApp from '@/components/AuthenticatedApp';
 
 const Index = () => {
   const { user, loading } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    // If user is not authenticated and not loading, redirect to login
-    if (!loading && !user) {
-      navigate('/login');
-    }
-  }, [user, loading, navigate]);
 
   // Show loading state while checking authentication
   if (loading) {
@@ -27,13 +17,8 @@ const Index = () => {
     );
   }
 
-  // If user is authenticated, show the main app
-  if (user) {
-    return <AuthenticatedApp />;
-  }
-
-  // This shouldn't happen due to the useEffect redirect, but just in case
-  return null;
+  // Always show the main app, regardless of authentication status
+  return <AuthenticatedApp isAuthenticated={!!user} />;
 };
 
 export default Index;
